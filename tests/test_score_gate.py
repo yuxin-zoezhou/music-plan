@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from mp.score_gate import movable_do_landmarks, verify_and_extract_musicxml
+
+SAMPLE_VALID_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list><score-part id="P1"><part-name>Soprano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>2</divisions>
+        <key><fifths>-1</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      <note><pitch><step>F</step><octave>4</octave></pitch><duration>2</duration><lyric><text>春</text></lyric></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><lyric><text>风</text></lyric></note>
+      <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><lyric><text>吹</text></lyric></note>
+    </measure>
+  </part>
+</score-partwise>
+"""
+
+SAMPLE_CORRUPT_OMR_XML = SAMPLE_VALID_XML.replace("<duration>4</duration>", "<duration>3</duration>")
+
+
+def test_movable_do_visual_triad_parity():
+    f_maj = movable_do_landmarks(-1)
+    assert f_maj["tonic"] == "F"
+    assert f_maj["triad_positions"] == [1, 3, 5]  # spaces 1, 2, 3 (all odd = Space!)
+    g_maj = movable_do_landmarks(1)
+    assert g_maj["tonic"] == "G"
+    assert g_maj["triad_positions"] == [2, 4, 6]  # lines 2, 3, 4 (all even = Line!)
+
+
+def test_zero_error_gate_passes_valid_and_blocks_corrupted_omr(tmp_path: Path):
+    ok_file = tmp_path / "ok.musicxml"
+    ok_file.write_text(SAMPLE_VALID_XML, encoding="utf-8")
+    res = verify_and_extract_musicxml(ok_file)
+    assert res["ok"] is True
+    assert res["status"] == "VERIFIED"
+    assert [n["lyric"] for n in res["measures"][0]["notes"]] == ["春", "风", "吹"]
+
+    bad_file = tmp_path / "bad.musicxml"
+    bad_file.write_text(SAMPLE_CORRUPT_OMR_XML, encoding="utf-8")
+    bad = verify_and_extract_musicxml(bad_file)
+    assert bad["ok"] is False
+    assert bad["status"] == "BLOCKED_MEASURE_MISMATCH"
+    assert "Measure 1" in bad["errors"][0]
