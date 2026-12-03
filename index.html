@@ -74,8 +74,11 @@
         <span class="lamp" data-b="2">3</span>
         <span class="lamp" data-b="3">4</span>
       </div>
-      <span style="margin-left:auto">BPM <input id="bpm" type="number" value="72" min="40" max="150" style="width:50px"></span>
-      <button id="btnPlay">▶ 开始带练</button>
+      <span style="margin-left:auto;display:inline-flex;gap:10px;align-items:center">
+        <label style="font-size:13.5px;font-weight:600;color:#1d4ed8;cursor:pointer"><input type="checkbox" id="playMelody" checked> 🎹 带播钢琴音高</label>
+        <span>BPM <input id="bpm" type="number" value="72" min="40" max="150" style="width:48px"></span>
+      </span>
+      <button id="btnPlay" class="active">▶ 开始带练</button>
     </div>
     <div id="stepGuide" class="hint">Step 1 定拍：整拍木鱼节拍器（1强-2弱-3弱-4弱）独立打满每一拍，遇到附点或二分音符绝不断拍！点击谱面音符或左侧标尺圆标可单点试听。</div>
     <div id="scoreBoard">
@@ -132,17 +135,17 @@ function ensureAudio() {
   if (actx.state === "suspended") actx.resume();
 }
 
-function playPiano(midi, dur = 0.5, when = 0, vol = 0.22) {
+function playPiano(midi, dur = 0.5, when = 0, vol = 0.42) {
   ensureAudio();
   const t = Math.max(actx.currentTime, when || actx.currentTime);
   const hz = 440 * Math.pow(2, (midi - 69) / 12);
   const master = actx.createGain();
   master.gain.setValueAtTime(0.0001, t);
-  master.gain.linearRampToValueAtTime(vol, t + 0.014);
-  master.gain.exponentialRampToValueAtTime(vol * 0.36, t + Math.min(0.25, dur * 0.5));
+  master.gain.linearRampToValueAtTime(vol, t + 0.012);
+  master.gain.exponentialRampToValueAtTime(vol * 0.48, t + Math.min(0.28, dur * 0.55));
   master.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   master.connect(actx.destination);
-  [[1, "triangle", 0.76], [2, "sine", 0.19], [3, "sine", 0.05]].forEach(([mult, type, w]) => {
+  [[1, "triangle", 0.68], [2, "sine", 0.24], [3, "sine", 0.08]].forEach(([mult, type, w]) => {
     const osc = actx.createOscillator(), g = actx.createGain();
     osc.type = type; osc.frequency.value = hz * mult; g.gain.value = w;
     osc.connect(g); g.connect(master); osc.start(t); osc.stop(t + dur + 0.02);
@@ -389,11 +392,12 @@ document.getElementById("btnPlay").onclick = () => {
   expectedTapTimes = []; tapDiffs = [];
   let accBeats = countInBeats;
   const playDemoRhythm = document.getElementById("playRhythmDemo").checked;
+  const withMelody = document.getElementById("playMelody").checked;
   flatNotes.forEach((n, idx) => {
     const noteTime = t0 + accBeats * secPerBeat;
     expectedTapTimes.push(noteTime);
     if (playDemoRhythm && (step === 1 || step === 2)) playRhythmTick(noteTime);
-    if (step === 4 && !blindQuizActive) playPiano(n.midi, n.beats * secPerBeat * 0.88, noteTime, 0.20);
+    if (withMelody && !blindQuizActive) playPiano(n.midi, n.beats * secPerBeat * 0.90, noteTime, 0.42);
     stopTokens.push(setTimeout(() => {
       if (!playing) return;
       const noteEls = document.querySelectorAll("#paper .abcjs-note");
@@ -454,6 +458,8 @@ document.querySelectorAll("#stepBar button[data-step]").forEach(b => b.onclick =
   b.classList.add("active"); step = parseInt(b.dataset.step, 10);
   document.getElementById("stepGuide").textContent = GUIDES[step];
   document.getElementById("btnTapPad").style.display = step === 2 ? "block" : "none";
+  // Keep piano pitch ON in Steps 1 & 4 by default; let user toggle anytime on any step!
+  document.getElementById("playMelody").checked = (step === 1 || step === 4);
   if (step === 4 && !micStarted) startMic();
   renderScore(-1);
 });
