@@ -6,23 +6,25 @@
 <title>Soprano 升团视唱 & 考场认调五步台</title>
 <script src="./abcjs-basic-min.js"></script>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; max-width: 1020px; margin: 14px auto; padding: 0 12px; background: #faf9f6; color: #1f2328; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 1060px; margin: 14px auto; padding: 0 12px 48px; background: #faf9f6; color: #1f2328; }
   .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .sticky-bar { position: sticky; top: 6px; z-index: 30; background: rgba(255,255,255,0.97); backdrop-filter: blur(6px); border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(15,23,42,.07); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
   button, select, input[type=file] { padding: 7px 12px; border-radius: 8px; border: 1px solid #d0d7de; background: #fff; cursor: pointer; font-size: 14px; touch-action: manipulation; }
   button.active { background: #1f6feb; color: #fff; border-color: #1f6feb; font-weight: 600; }
   button.exam-btn { background: #fffbeb; border-color: #f59e0b; color: #92400e; font-weight: 600; }
   button.exam-btn.active { background: #d97706; color: #fff; }
-  .beat-lamps { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; }
+  .beat-lamps { display: inline-flex; gap: 6px; align-items: center; margin-left: 4px; }
   .lamp { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #cbd5e1; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #64748b; background: #f8fafc; }
   .lamp.on-strong { background: #ef4444; border-color: #dc2626; color: #fff; transform: scale(1.14); }
   .lamp.on-weak { background: #3b82f6; border-color: #2563eb; color: #fff; transform: scale(1.08); }
   .decoder-box { background: #f8fafc; border-left: 4px solid #2563eb; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; line-height: 1.6; margin-top: 4px; }
   #scoreBoard { display: flex; align-items: stretch; background: #fffefb; border: 1px solid #e5e7eb; border-radius: 10px; overflow-x: auto; position: relative; }
-  #paper { flex: 1; min-width: 720px; margin-left: 92px; position: relative; }
+  #paper { flex: 1; min-width: 740px; margin-left: 92px; position: relative; }
   #rulerOverlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-  .abcjs-highlight path { fill: #2563eb !important; stroke: #2563eb !important; }
-  #btnTapPad { width: 100%; padding: 15px; font-size: 17px; font-weight: 700; background: #eef2ff; border: 2px solid #6366f1; color: #312e81; border-radius: 12px; display: none; margin-top: 8px; user-select: none; }
+  .abcjs-highlight path, .abcjs-highlight rect { fill: #2563eb !important; stroke: #2563eb !important; }
+  #btnTapPad { width: 100%; padding: 14px; font-size: 17px; font-weight: 700; background: #eef2ff; border: 2px solid #6366f1; color: #312e81; border-radius: 10px; display: none; margin-top: 8px; user-select: none; }
   #btnTapPad:active { background: #6366f1; color: #fff; }
   .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; background: #eef2ff; color: #3730a3; }
   .err { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 8px; display: none; margin-top: 8px; }
@@ -30,10 +32,15 @@
 </style>
 </head>
 <body>
-  <h2 style="margin:2px 0 10px;font-size:20px">🎼 女高音 (Soprano) 升团视唱 & 考场认调五步台 <span style="font-size:12px;color:#64748b;font-weight:400">Powered by abcjs</span></h2>
+  <h2 style="margin:2px 0 10px;font-size:20px">🎼 女高音 (Soprano) 升团视唱 & 考场认调五步台 <span style="font-size:12px;color:#64748b;font-weight:400">全谱一页直排 · 零错音校验</span></h2>
 
   <div class="card">
     <div class="row">
+      <select id="songSelect" style="font-weight:600;border-color:#1f6feb;color:#1d4ed8">
+        <option value="viva" selected>🎼 《Viva la Musica》女高音全曲 (104小节完整版 · F大调)</option>
+        <option value="hfig">🌊 《How Far I'll Go》女高音全曲 (53小节完整版 · E大调→F大调)</option>
+        <option value="random">🎲 考场随机 8 小节视唱</option>
+      </select>
       <select id="keySelect">
         <option value="C">0 升降 (C大调)</option>
         <option value="G">1 个 # (G大调)</option>
@@ -43,17 +50,17 @@
         <option value="Bb">2 个 ♭ (Bb大调)</option>
         <option value="Eb">3 个 ♭ (Eb大调)</option>
       </select>
-      <button id="btnBlindQuiz" class="exam-btn">🎯 考场盲认闯关（遮住调名，看升降号点出 do！）</button>
+      <button id="btnBlindQuiz" class="exam-btn">🎯 考场盲认闯关</button>
       <select id="cueMode">
-        <option value="full">考场给音①：A4 + 主和弦 + 首音</option>
+        <option value="full">考场给音①：A4 + 主和弦 + 起唱音</option>
         <option value="a4only">考场给音②：仅给标准音 A4=440Hz</option>
       </select>
       <button id="btnCadence">🎹 弹考场定调音</button>
-      <button id="btnRandom8">🎲 换一题 (8小节)</button>
+      <button id="btnRandom8" style="display:none">🎲 换一题 (8小节)</button>
     </div>
     <div class="row">
       <label><input type="checkbox" id="showRuler" checked> 左侧显示 <strong>1:1 线间首调对齐尺</strong></label>
-      <label><input type="checkbox" id="showSolfege" checked> 音符上方标唱名</label>
+      <label><input type="checkbox" id="showSolfege" checked> 音符上方标首调唱名</label>
       <label><input type="checkbox" id="playRhythmDemo"> 叠播音符节奏型鼓点示范</label>
       <input type="file" id="xmlFile" accept=".xml,.musicxml">
     </div>
@@ -61,7 +68,7 @@
     <div id="gateError" class="err"></div>
   </div>
 
-  <div class="card">
+  <div class="sticky-bar">
     <div class="row" id="stepBar">
       <button data-step="1" class="active">① 定拍律动</button>
       <button data-step="2">② 练拍子</button>
@@ -74,21 +81,26 @@
         <span class="lamp" data-b="2">3</span>
         <span class="lamp" data-b="3">4</span>
       </div>
-      <span style="margin-left:auto;display:inline-flex;gap:10px;align-items:center">
-        <label style="font-size:13.5px;font-weight:600;color:#1d4ed8;cursor:pointer"><input type="checkbox" id="playMelody" checked> 🎹 带播钢琴音高</label>
-        <span>BPM <input id="bpm" type="number" value="72" min="40" max="150" style="width:48px"></span>
+      <span style="margin-left:auto;display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <label style="font-size:13.5px;font-weight:600;color:#1d4ed8;cursor:pointer"><input type="checkbox" id="playMelody" checked> 🎤 女高音音高</label>
+        <label style="font-size:13.5px;font-weight:600;color:#0f766e;cursor:pointer"><input type="checkbox" id="playAccomp" checked> 🎹 钢琴伴奏</label>
+        <span style="font-size:13px">从第 <input id="startBar" type="number" value="1" min="1" max="104" style="width:46px;padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1"> 小节播</span>
+        <span style="font-size:13px">BPM <input id="bpm" type="number" value="88" min="40" max="180" style="width:48px;padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1"></span>
+        <button id="btnPlay" class="active">▶ 开始带练</button>
       </span>
-      <button id="btnPlay" class="active">▶ 开始带练</button>
     </div>
-    <div id="stepGuide" class="hint">Step 1 定拍：整拍木鱼节拍器（1强-2弱-3弱-4弱）独立打满每一拍，遇到附点或二分音符绝不断拍！点击谱面音符或左侧标尺圆标可单点试听。</div>
+    <div id="stepGuide" class="hint" style="margin-top:4px">Step 1 定拍：整首 104 小节已一次性展开在下方（每小节左上角标有小节号，原谱速度 ♩=144，初练建议 72–108）。点击任意音符可单点试听并设为起播小节。</div>
+    <button id="btnTapPad">🥁 点此触屏打拍子（电脑也可按空格键）</button>
+    <div class="row" style="margin-top:6px;justify-content:space-between">
+      <span id="statusText" class="hint">就绪 · 整首全谱已展开，左侧标尺与每一行五线谱 1:1 像素对齐</span>
+      <span id="pitchText" class="badge">🎤 切到④自动开麦测准</span>
+    </div>
+  </div>
+
+  <div class="card" style="padding:10px 12px">
     <div id="scoreBoard">
       <div id="paper"></div>
       <svg id="rulerOverlay"></svg>
-    </div>
-    <button id="btnTapPad">🥁 点此触屏打拍子（电脑也可按空格键）</button>
-    <div class="row" style="margin-top:8px;justify-content:space-between">
-      <span id="statusText" class="hint">就绪 · 左侧标尺与五线谱每条线/间 1:1 像素对齐</span>
-      <span id="pitchText" class="badge">🎤 切到④自动开麦测准</span>
     </div>
   </div>
 
@@ -96,7 +108,6 @@
 // pos: 0 = 第1线 E4, 1 = 第1间 F4, 2 = 第2线 G4, 3 = 第2间 A4, 4 = 第3线 B4, 5 = 第3间 C5, 6 = 第4线 D5, 7 = 第4间 E5, 8 = 第5线 F5
 const POS_NAME = {"-2":"下加一线","-1":"下加一间","0":"第1线","1":"第1间","2":"第2线","3":"第2间","4":"第3线","5":"第3间","6":"第4线","7":"第4间","8":"第5线","9":"上加一间"};
 const ABC_PITCH = {"-2":"C","-1":"D","0":"E","1":"F","2":"G","3":"A","4":"B","5":"c","6":"d","7":"e","8":"f","9":"g"};
-const LETTERS = ["C","D","E","F","G","A","B"];
 const BASE_SEMI = [0,2,4,5,7,9,11];
 const SOLFEGE = ["do","re","mi","fa","sol","la","ti"];
 
@@ -110,25 +121,30 @@ const KEYS = {
   "A":  { doPos: 3,  alters: [1,0,0,1,1,0,0],
           examSteps: "① 只盯最右边 <b>第3个 # 号（第4间）</b>，它是 <b>ti(7)</b> → 往上挪半格第5线是高音 do，中音区 <b>第2间就是 do</b>！<br>② 线间对齐：<b>第2间 do · 第3间 mi · 第4间 sol</b>（第2、3、4三个间就是哆咪嗦！）。" },
   "F":  { doPos: 1,  alters: [0,0,0,0,0,0,-1],
-          examSteps: "① 上了考场反应不出叫『F大调』完全没关系！看到谱号后只有 <b>1 个 ♭（挂在第3线）</b>，唯独1个♭时它本身唱 <b>fa(4)</b> → 顺着线间往下数4步：<b>第3线(fa) → 第2间(mi) → 第2线(re) → 第1间就是 do</b>！<br>② 线间对齐：看下方左侧标尺，<b>第1间 DO · 第2间 mi · 第3间 sol</b>（底下连续三个间就是哆咪嗦，视线横移就能一一对应！）。" },
+          examSteps: "① 上了考场反应不出叫『F大调』完全没关系！看到谱号后只有 <b>1 个 ♭（挂在第3线）</b>，唯独1个♭时它本身唱 <b>fa(4)</b> → 顺着线间往下数4步：<b>第3线(fa) → 第2间(mi) → 第2线(re) → 第1间就是 do</b>！<br>② 线间对齐：看左侧标尺，<b>第1间 DO · 第2间 mi · 第3间 sol</b>（底下连续三个间就是哆咪嗦，第3–6小节 A4 就在第2间直接唱 mi！）。" },
   "Bb": { doPos: 4,  alters: [0,0,-1,0,0,0,-1],
           examSteps: "① 看到 <b>2 个以上 ♭ 号</b> 考场最省脑：直接盯 <b>倒数第二个 ♭ 号（左边那个，挂在第3线）</b>，它圆肚子包住的 <b>第3线直接就是 do</b>！<br>② 线间对齐：<b>第3线 do · 第4线 mi · 第5线 sol</b>（上面第3、4、5三条线就是哆咪嗦！）。" },
   "Eb": { doPos: 0,  alters: [0,0,-1,0,0,-1,-1],
           examSteps: "① 看到 <b>3 个 ♭ 号</b>：直接盯从右往左 <b>倒数第二个 ♭ 号（中间那个，挂在第4间）</b>，第4间是高音 do，低八度 <b>第1线直接就是 do</b>！<br>② 线间对齐：<b>第1线 do · 第2线 mi · 第3线 sol</b>（底下第1、2、3三条线就是哆咪嗦！）。" }
 };
 
-function posToPitch(pos, keyName) {
+function posToPitch(pos, keyName, explicitAlter = null) {
   const absStep = 30 + pos; // pos 0 = E4 (4*7+2 = 30)
   const oct = Math.floor(absStep / 7);
   const letterIdx = ((absStep % 7) + 7) % 7;
-  const alter = KEYS[keyName].alters[letterIdx];
+  const keyAlter = KEYS[keyName].alters[letterIdx];
+  const alter = explicitAlter !== null ? explicitAlter : keyAlter;
   const midi = (oct + 1) * 12 + BASE_SEMI[letterIdx] + alter;
   const deg = (((pos - KEYS[keyName].doPos) % 7) + 7) % 7;
-  return { pos, abcNote: ABC_PITCH[String(pos)] || "c", midi, deg, solfege: SOLFEGE[deg] };
+  let abcAcc = "";
+  if (alter !== keyAlter) {
+    abcAcc = alter === 0 ? "=" : (alter === 1 ? "^" : "_");
+  }
+  return { pos, abcNote: abcAcc + (ABC_PITCH[String(pos)] || "c"), midi, deg, solfege: SOLFEGE[deg] };
 }
 
 let actx = null, playing = false, step = 1, stopTokens = [], expectedTapTimes = [], tapDiffs = [], micStarted = false;
-let blindQuizActive = false, currentKey = "F", bars = [], visualObj = null;
+let blindQuizActive = false, currentKey = "F", bars = [], visualObj = null, renderedNoteElemSets = [];
 
 function ensureAudio() {
   if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -136,6 +152,7 @@ function ensureAudio() {
 }
 
 function playPiano(midi, dur = 0.5, when = 0, vol = 0.42) {
+  if (!Number.isFinite(midi)) return;
   ensureAudio();
   const t = Math.max(actx.currentTime, when || actx.currentTime);
   const hz = 440 * Math.pow(2, (midi - 69) / 12);
@@ -189,13 +206,14 @@ function gen8Bars(keyName) {
   const anchor = KEYS[keyName].doPos;
   const lyrics = "春风轻轻吹过树梢月光洒在安静石桥跟着节拍稳稳呼吸唱准每颗音符就好";
   let lIdx = 0;
-  // In ABC with L:1/8, 1 beat = length 2, 0.5 beat = 1, 1.5 beats = 3, 2 beats = 4, 4 beats = 8
   const abcLen = { 0.5: "1", 1: "2", 1.5: "3", 2: "4", 3: "6", 4: "8" };
   bars = tpl.map(barDef => barDef.map(([degOff, beats]) => {
     const pos = Math.max(-2, Math.min(9, anchor + degOff));
     const p = posToPitch(pos, keyName);
-    return { ...p, beats, abcDur: abcLen[beats] || "2", lyric: lyrics[lIdx++ % lyrics.length] };
+    return { ...p, rest: false, beats, abcDur: abcLen[beats] || "2", lyric: lyrics[lIdx++ % lyrics.length] };
   }));
+  document.getElementById("startBar").max = String(bars.length);
+  document.getElementById("startBar").value = "1";
   updateDecoderBanner();
   renderScore(-1);
 }
@@ -210,21 +228,41 @@ function updateDecoderBanner() {
   box.innerHTML = `🧭 <b>考场不写『${currentKey}大调』怎么一眼认出 do 在【${POS_NAME[String(info.doPos)]}】？</b><br>${info.examSteps}`;
 }
 
+function formatBarAbc(barNotes, showSol) {
+  let out = "", posInBar = 0;
+  barNotes.forEach((n, i) => {
+    const tok = n.rest
+      ? `z${n.abcDur}`
+      : `${showSol && !n.tieStop ? `"^${n.solfege}"` : ""}${n.abcNote}${n.abcDur}${n.tieStart ? "-" : ""}`;
+    const prev = barNotes[i - 1];
+    const canBeamWithPrev = i > 0 && !prev.rest && !n.rest && prev.beats < 1 && n.beats < 1 && Math.abs(posInBar - 2.0) > 0.01;
+    out += (i === 0 ? "" : (canBeamWithPrev ? "" : " ")) + tok;
+    posInBar += n.beats;
+  });
+  return out;
+}
+
 function buildAbcString() {
-  const showSol = document.getElementById("showSolfege").checked && step === 4 && !blindQuizActive;
-  let lines = [`X:1`, `M:4/4`, `L:1/8`, `K:${currentKey} clef=treble`];
-  for (let row = 0; row < 2; row++) {
+  const showSol = document.getElementById("showSolfege").checked && !blindQuizActive;
+  let lines = [`X:1`, `%%barnumbers 1`, `M:4/4`, `L:1/8`, `K:${currentKey} clef=treble`];
+  const totalRows = Math.ceil(bars.length / 4);
+  for (let row = 0; row < totalRows; row++) {
     const slice = bars.slice(row * 4, row * 4 + 4);
     if (!slice.length) continue;
     const noteStr = slice.map((b, bi) => {
-      // Group consecutive eighth-related notes gently, separate quarter beats with space for clean beaming
-      const tokens = b.map(n => `${showSol ? `"^${n.solfege}"` : ""}${n.abcNote}${n.abcDur}`);
-      return tokens.join(" ") + (row === 1 && bi === slice.length - 1 ? " |]" : " |");
+      return formatBarAbc(b, showSol) + (row === totalRows - 1 && bi === slice.length - 1 ? " |]" : " |");
     }).join(" ");
     lines.push(noteStr);
-    if (step >= 3) {
-      const lyrStr = slice.map(b => b.map(n => n.lyric || "*").join(" ")).join(" ");
-      lines.push("w: " + lyrStr);
+    if (step >= 3 || document.getElementById("songSelect").value === "viva") {
+      const lyrTokens = [];
+      slice.forEach(b => b.forEach(n => {
+        if (!n.rest && !n.tieStop) {
+          lyrTokens.push(n.lyric ? n.lyric.replace(/-/g, "") : "*");
+        }
+      }));
+      if (lyrTokens.some(t => t !== "*")) {
+        lines.push("w: " + lyrTokens.join(" "));
+      }
     }
   }
   return lines.join("\n");
@@ -236,28 +274,66 @@ function getFlatNotes() {
   return out;
 }
 
+function collectRenderedNoteElements() {
+  renderedNoteElemSets = [];
+  if (!visualObj || !visualObj.lines) return;
+  visualObj.lines.forEach(line => {
+    (line.staff || []).forEach(st => {
+      (st.voices || []).forEach(v => {
+        v.forEach(el => {
+          if (el.el_type === "note" && el.abselem && el.abselem.elemset) {
+            renderedNoteElemSets.push(el.abselem.elemset);
+          }
+        });
+      });
+    });
+  });
+}
+
+function highlightFlatNote(activeIdx, autoScroll = false) {
+  document.querySelectorAll("#paper .abcjs-highlight").forEach(el => el.classList.remove("abcjs-highlight"));
+  if (activeIdx >= 0 && renderedNoteElemSets[activeIdx]) {
+    const eset = renderedNoteElemSets[activeIdx];
+    eset.forEach(el => { if (el) el.classList.add("abcjs-highlight"); });
+    if (autoScroll && eset[0]) {
+      const r = eset[0].getBoundingClientRect();
+      if (r.top < 150 || r.bottom > window.innerHeight - 80) {
+        eset[0].scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }
+}
+
 function renderScore(activeIdx = -1) {
   const abc = buildAbcString();
+  const flat = getFlatNotes();
   visualObj = ABCJS.renderAbc("paper", abc, {
     responsive: "resize",
-    staffwidth: 820,
+    staffwidth: 840,
     paddingleft: 10,
     paddingright: 16,
-    paddingtop: 14,
-    paddingbottom: 14,
+    paddingtop: 16,
+    paddingbottom: 18,
     add_classes: true,
     clickListener: (abcElem) => {
-      if (!abcElem || !abcElem.midiPitches || !abcElem.midiPitches[0]) return;
-      const midi = abcElem.midiPitches[0].pitch;
-      playPiano(midi, 0.55);
+      if (!abcElem) return;
+      if (abcElem.midiPitches && abcElem.midiPitches[0]) {
+        playPiano(abcElem.midiPitches[0].pitch, 0.55);
+      }
+      if (abcElem.abselem && abcElem.abselem.elemset) {
+        const idx = renderedNoteElemSets.indexOf(abcElem.abselem.elemset);
+        if (idx >= 0 && flat[idx]) {
+          const barNo = flat[idx].barIdx + 1;
+          document.getElementById("startBar").value = String(barNo);
+          const desc = flat[idx].rest ? "休止符" : `${flat[idx].solfege}`;
+          document.getElementById("statusText").textContent = `已点选第 ${barNo} 小节 (${desc}) · 点『▶ 开始带练』将从第 ${barNo} 小节起播`;
+        }
+      }
     }
   })[0];
 
-  // Highlight active note during playback
-  const noteEls = document.querySelectorAll("#paper .abcjs-note");
-  if (activeIdx >= 0 && noteEls[activeIdx]) noteEls[activeIdx].classList.add("abcjs-highlight");
-
-  // Draw pixel-exact 1:1 Left Staff Ruler aligned to abcjs's actual 5 staff lines!
+  collectRenderedNoteElements();
+  highlightFlatNote(activeIdx, false);
   setTimeout(drawExactRuler, 0);
 }
 
@@ -275,18 +351,17 @@ function drawExactRuler() {
   const showRuler = document.getElementById("showRuler").checked && !blindQuizActive;
   if (!showRuler && !blindQuizActive) return;
 
-  // Each staff group in abcjs has class .abcjs-staff containing the 5 horizontal line paths
   const staffGroups = paperSvg.querySelectorAll(".abcjs-staff");
   staffGroups.forEach((sg) => {
     const paths = Array.from(sg.querySelectorAll("path"));
     const ys = paths.map(p => {
       const r = p.getBoundingClientRect();
       return r.height < 4 ? (r.top + r.bottom) / 2 - boardRect.top : null;
-    }).filter(v => v !== null).sort((a, b) => a - b); // ys[0]=top 5th line (pos 8), ys[4]=bottom 1st line (pos 0)
+    }).filter(v => v !== null).sort((a, b) => a - b);
     if (ys.length < 5) return;
 
-    const stepPx = (ys[4] - ys[0]) / 8; // exact half-space height in rendered screen pixels!
-    const yBottomLine = ys[4];          // pos 0 (第1线 E4)
+    const stepPx = (ys[4] - ys[0]) / 8;
+    const yBottomLine = ys[4];
 
     for (let pos = -2; pos <= 8; pos++) {
       const y = yBottomLine - pos * stepPx;
@@ -297,13 +372,13 @@ function drawExactRuler() {
         const guide = document.createElementNS("http://www.w3.org/2000/svg", "line");
         guide.setAttribute("x1", "84"); guide.setAttribute("x2", String(board.scrollWidth - 16));
         guide.setAttribute("y1", String(y)); guide.setAttribute("y2", String(y));
-        guide.setAttribute("stroke", isDo ? "rgba(220,38,38,0.30)" : "rgba(37,99,235,0.18)");
-        guide.setAttribute("stroke-width", isDo ? "2" : "1.3");
+        guide.setAttribute("stroke", isDo ? "rgba(220,38,38,0.28)" : "rgba(37,99,235,0.16)");
+        guide.setAttribute("stroke-width", isDo ? "1.9" : "1.2");
         if (!isDo) guide.setAttribute("stroke-dasharray", "5,4");
         overlay.appendChild(guide);
       }
 
-      const xCol = pos % 2 === 0 ? 26 : 62; // 左列=线, 右列=间
+      const xCol = pos % 2 === 0 ? 26 : 62;
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.style.pointerEvents = "auto"; g.style.cursor = "pointer";
 
@@ -364,18 +439,20 @@ document.getElementById("btnPlay").onclick = () => {
   if (playing) {
     playing = false; clearTimers();
     document.getElementById("btnPlay").textContent = "▶ 开始带练";
-    renderScore(-1); return;
+    highlightFlatNote(-1, false);
+    return;
   }
   ensureAudio(); clearTimers();
   playing = true; document.getElementById("btnPlay").textContent = "⏹ 停止";
 
-  const secPerBeat = 60 / parseFloat(document.getElementById("bpm").value || "72");
-  const flatNotes = getFlatNotes();
-  const totalNoteBeats = Math.round(flatNotes.reduce((s, n) => s + n.beats, 0));
+  const secPerBeat = 60 / parseFloat(document.getElementById("bpm").value || "88");
+  const startBarIdx = Math.max(0, Math.min(bars.length - 1, (parseInt(document.getElementById("startBar").value, 10) || 1) - 1));
+  const allFlat = getFlatNotes();
+  const playNotes = allFlat.filter(n => n.barIdx >= startBarIdx);
+  const totalNoteBeats = Math.round(playNotes.reduce((s, n) => s + n.beats, 0));
   const countInBeats = 4, totalBeats = countInBeats + totalNoteBeats;
   const t0 = actx.currentTime + 0.15;
 
-  // TRACK A: Unbreakable integer quarter-note metronome (100% immune to dotted/half/whole notes!)
   for (let b = 0; b < totalBeats; b++) {
     const beatTime = t0 + b * secPerBeat, inBar = b % 4;
     playWoodblock(inBar === 0, beatTime);
@@ -384,38 +461,59 @@ document.getElementById("btnPlay").onclick = () => {
       document.querySelectorAll("#beatLamps .lamp").forEach((el, i) => {
         el.className = i === inBar ? (inBar === 0 ? "lamp on-strong" : "lamp on-weak") : "lamp";
       });
-      if (b < countInBeats) document.getElementById("statusText").textContent = `预备拍：${inBar + 1} ...`;
+      if (b < countInBeats) document.getElementById("statusText").textContent = `第 ${startBarIdx + 1} 小节起播 · 预备拍：${inBar + 1} ...`;
     }, Math.max(0, (beatTime - actx.currentTime) * 1000)));
   }
 
-  // TRACK B: Note events
   expectedTapTimes = []; tapDiffs = [];
   let accBeats = countInBeats;
   const playDemoRhythm = document.getElementById("playRhythmDemo").checked;
   const withMelody = document.getElementById("playMelody").checked;
-  flatNotes.forEach((n, idx) => {
+  const withAccomp = document.getElementById("playAccomp")?.checked && currentAccomp;
+  if (withAccomp) {
+    let barBeatOffset = countInBeats;
+    for (let bi = startBarIdx; bi < bars.length; bi++) {
+      const barDur = bars[bi].notes.reduce((s, x) => s + x.beats, 0) || 4;
+      const evs = currentAccomp[String(bi + 1)] || [];
+      for (const [bOff, midi, dur] of evs) {
+        playPiano(midi, Math.max(0.12, dur * secPerBeat * 0.9), t0 + (barBeatOffset + bOff) * secPerBeat, 0.22);
+      }
+      barBeatOffset += barDur;
+    }
+  }
+  playNotes.forEach((n, idx) => {
     const noteTime = t0 + accBeats * secPerBeat;
-    expectedTapTimes.push(noteTime);
-    if (playDemoRhythm && (step === 1 || step === 2)) playRhythmTick(noteTime);
-    if (withMelody && !blindQuizActive) playPiano(n.midi, n.beats * secPerBeat * 0.90, noteTime, 0.42);
+    if (!n.rest && !n.tieStop) {
+      expectedTapTimes.push(noteTime);
+      if (playDemoRhythm && (step === 1 || step === 2)) playRhythmTick(noteTime);
+      if (withMelody && !blindQuizActive) {
+        let tieDur = n.beats, k = idx + 1;
+        while (playNotes[k] && playNotes[k].tieStop) { tieDur += playNotes[k].beats; k++; }
+        playPiano(n.midi, tieDur * secPerBeat * 0.92, noteTime, 0.42);
+      }
+    }
     stopTokens.push(setTimeout(() => {
       if (!playing) return;
-      const noteEls = document.querySelectorAll("#paper .abcjs-note");
-      noteEls.forEach(el => el.classList.remove("abcjs-highlight"));
-      if (noteEls[idx]) noteEls[idx].classList.add("abcjs-highlight");
-      if (step !== 2) document.getElementById("statusText").textContent = `第 ${n.barIdx+1} 小节 · ${n.solfege} (${n.beats}拍)`;
+      highlightFlatNote(n.globalIdx, true);
+      if (step !== 2) {
+        const lyrHint = n.lyric ? ` · 词「${n.lyric}」` : "";
+        document.getElementById("statusText").textContent = n.rest
+          ? `第 ${n.barIdx + 1} 小节 · 休止 (${n.beats}拍)`
+          : `第 ${n.barIdx + 1} 小节 · ${n.solfege}${lyrHint} (${n.beats}拍)`;
+      }
     }, Math.max(0, (noteTime - actx.currentTime) * 1000)));
     accBeats += n.beats;
   });
 
   stopTokens.push(setTimeout(() => {
     playing = false; clearTimers();
-    document.getElementById("btnPlay").textContent = "▶ 开始带练"; renderScore(-1);
+    document.getElementById("btnPlay").textContent = "▶ 开始带练";
+    highlightFlatNote(-1, false);
     if (step === 2 && tapDiffs.length) {
       const avg = Math.round(tapDiffs.reduce((a,b)=>a+b,0)/tapDiffs.length);
-      document.getElementById("statusText").textContent = `节奏跟敲结算：命中 ${tapDiffs.length}/${flatNotes.length} 音，平均误差 ±${avg} ms`;
+      document.getElementById("statusText").textContent = `节奏跟敲结算：命中 ${tapDiffs.length}/${expectedTapTimes.length} 音，平均误差 ±${avg} ms`;
     } else {
-      document.getElementById("statusText").textContent = "本遍练习完成！";
+      document.getElementById("statusText").textContent = "全曲带练完成！";
     }
   }, (totalBeats + 0.3) * secPerBeat * 1000));
 };
@@ -423,42 +521,48 @@ document.getElementById("btnPlay").onclick = () => {
 document.getElementById("btnCadence").onclick = () => {
   ensureAudio();
   const mode = document.getElementById("cueMode").value;
+  const startBarIdx = Math.max(0, (parseInt(document.getElementById("startBar").value, 10) || 1) - 1);
   playPiano(69, 0.7, 0, 0.22);
   if (mode === "a4only") {
     document.getElementById("statusText").textContent = "已给标准音 A4(440Hz) → 请先凭固定音感在心里唱到主音当成首调 do！";
   } else {
     setTimeout(() => [0,2,4,7].forEach(d => playPiano(posToPitch(KEYS[currentKey].doPos + d, currentKey).midi, 0.95, 0, 0.14)), 750);
-    const first = getFlatNotes()[0];
-    if (first) setTimeout(() => playPiano(first.midi, 0.7, 0, 0.22), 1850);
-    document.getElementById("statusText").textContent = "已播：A4标准音 → 当前调主和弦(do-mi-sol-do') → 起唱第一音";
+    const first = getFlatNotes().find(n => n.barIdx >= startBarIdx && !n.rest);
+    if (first) setTimeout(() => playPiano(first.midi, 0.7, 0, 0.24), 1850);
+    document.getElementById("statusText").textContent = first
+      ? `已播：A4标准音 → 当前调主和弦(do-mi-sol-do') → 起唱首音(第${first.barIdx+1}小节 ${first.solfege})`
+      : "已播：A4标准音 → 当前调主和弦";
   }
 };
 
 document.getElementById("btnBlindQuiz").onclick = () => {
   const pool = Object.keys(KEYS);
+  document.getElementById("songSelect").value = "random";
+  document.getElementById("btnRandom8").style.display = "inline-block";
   blindQuizActive = true; document.getElementById("btnBlindQuiz").classList.add("active");
   gen8Bars(pool[Math.floor(Math.random() * pool.length)]);
 };
 document.getElementById("keySelect").onchange = (e) => {
-  blindQuizActive = false; document.getElementById("btnBlindQuiz").classList.remove("active"); gen8Bars(e.target.value);
+  blindQuizActive = false; document.getElementById("btnBlindQuiz").classList.remove("active");
+  if (document.getElementById("songSelect").value === "random") gen8Bars(e.target.value);
+  else { currentKey = e.target.value; updateDecoderBanner(); renderScore(-1); }
 };
 document.getElementById("showRuler").onchange = () => renderScore(-1);
 document.getElementById("showSolfege").onchange = () => renderScore(-1);
 document.getElementById("btnRandom8").onclick = () => gen8Bars(currentKey);
 
 const GUIDES = {
-  1: "Step 1 定拍律动：看上方 [1][2][3][4] 拍点灯，听木鱼整拍声（附点/长音绝不断拍！）。勾选『叠播节奏型鼓点示范』可对比附点位置。",
+  1: "Step 1 定拍律动：全曲 104 小节一次性直排展开（点击任意小节音符可定位起播小节）。看上方 [1][2][3][4] 拍点灯，听木鱼整拍声。",
   2: "Step 2 练拍子：听 4 拍预备拍后，点下方紫色大按钮（或按空格）敲出音符节奏，木鱼节拍器全程打稳底拍！",
-  3: "Step 3 按拍读词：跟着正拍木鱼声和蓝色高亮音符，按准确节奏把下方歌词念顺。",
+  3: "Step 3 按拍读词：跟着正拍木鱼声和蓝色高亮光标，按准确节奏把下方拉丁/英文歌词念顺。",
   4: "Step 4 首调视唱：对照左侧 1:1 线间首调标尺（红DO、蓝mi/sol），边打拍子边唱首调唱名。",
-  5: "Step 5 拍准巩固+填词：取消勾选『音符上方标唱名』，跟着正拍木鱼声完整带词清唱！"
+  5: "Step 5 拍准巩固+填词：可取消勾选『音符上方标首调唱名』脱拐，跟着节拍器完整带词合练！"
 };
 document.querySelectorAll("#stepBar button[data-step]").forEach(b => b.onclick = () => {
   document.querySelectorAll("#stepBar button[data-step]").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); step = parseInt(b.dataset.step, 10);
   document.getElementById("stepGuide").textContent = GUIDES[step];
   document.getElementById("btnTapPad").style.display = step === 2 ? "block" : "none";
-  // Keep piano pitch ON in Steps 1 & 4 by default; let user toggle anytime on any step!
   document.getElementById("playMelody").checked = (step === 1 || step === 4);
   if (step === 4 && !micStarted) startMic();
   renderScore(-1);
@@ -473,14 +577,15 @@ function recordTap() {
   }
 }
 document.getElementById("btnTapPad").addEventListener("pointerdown", (e) => { e.preventDefault(); recordTap(); });
-window.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); recordTap(); } });
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); recordTap(); }
+});
 
-document.getElementById("xmlFile").onchange = async (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  const doc = new DOMParser().parseFromString(await f.text(), "text/xml");
+function parseMusicXmlText(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, "text/xml");
   const errBox = document.getElementById("gateError"); errBox.style.display = "none";
   const fifthsMap = {"-3":"Eb","-2":"Bb","-1":"F","0":"C","1":"G","2":"D","3":"A"};
-  const abcLen = { 0.5: "1", 1: "2", 1.5: "3", 2: "4", 3: "6", 4: "8" };
+  const abcLen = { 0.25:"/2", 0.5:"1", 0.75:"3/2", 1:"2", 1.5:"3", 2:"4", 3:"6", 4:"8" };
   let divs = 1, fifths = 0, beats = 4, beatType = 4, parsedBars = [], errs = [];
   doc.querySelectorAll("part:first-of-type > measure").forEach((m, mi) => {
     const d = m.querySelector("divisions"); if (d) divs = parseInt(d.textContent, 10);
@@ -493,10 +598,23 @@ document.getElementById("xmlFile").onchange = async (e) => {
       if (n.querySelector("grace") || n.querySelector("chord") || (n.querySelector("voice")?.textContent || "1") !== "1") return;
       const q = parseInt(n.querySelector("duration")?.textContent || "0", 10) / divs;
       sum += q;
-      if (!n.querySelector("rest")) {
+      if (n.querySelector("rest")) {
+        barNotes.push({ rest: true, abcNote: "z", beats: q, abcDur: abcLen[q] || String(q * 2), lyric: "" });
+      } else {
         const st = n.querySelector("pitch > step").textContent, oc = parseInt(n.querySelector("pitch > octave").textContent, 10);
+        const altEl = n.querySelector("pitch > alter");
+        const explicitAlter = altEl ? parseInt(altEl.textContent, 10) : 0;
         const pos = Math.max(-2, Math.min(9, (oc - 4) * 7 + ({C:0,D:1,E:2,F:3,G:4,A:5,B:6}[st]) - 2));
-        barNotes.push({ ...posToPitch(pos, kName), beats: q, abcDur: abcLen[q] || "2", lyric: n.querySelector("lyric > text")?.textContent || "" });
+        const ties = Array.from(n.querySelectorAll("tie")).map(t => t.getAttribute("type"));
+        barNotes.push({
+          ...posToPitch(pos, kName, explicitAlter),
+          rest: false,
+          beats: q,
+          abcDur: abcLen[q] || String(q * 2),
+          lyric: n.querySelector("lyric > text")?.textContent || "",
+          tieStart: ties.includes("start"),
+          tieStop: ties.includes("stop")
+        });
       }
     });
     const exp = beats * 4 / beatType;
@@ -504,11 +622,63 @@ document.getElementById("xmlFile").onchange = async (e) => {
     if (Math.abs(sum - exp) > 0.01 && !isPickup) errs.push(`第 ${m.getAttribute("number")||mi+1} 小节拍数总和 ${sum} != ${exp}`);
     if (barNotes.length) parsedBars.push(barNotes);
   });
-  if (errs.length) { errBox.style.display = "block"; errBox.textContent = "🛑 零错音门禁拦截：" + errs.join("；"); return; }
-  currentKey = fifthsMap[String(fifths)] || "C";
+  if (errs.length) { errBox.style.display = "block"; errBox.textContent = "🛑 零错音门禁拦截：" + errs.join("；"); return null; }
+  return { key: fifthsMap[String(fifths)] || "C", parsedBars };
+}
+
+function loadFullParsedSong(parsed, titleLabel) {
+  currentKey = parsed.key;
   document.getElementById("keySelect").value = currentKey;
-  blindQuizActive = false; bars = parsedBars.slice(0, 8);
-  updateDecoderBanner(); renderScore(-1);
+  blindQuizActive = false;
+  document.getElementById("btnBlindQuiz").classList.remove("active");
+  bars = parsed.parsedBars;
+  document.getElementById("startBar").max = String(bars.length);
+  document.getElementById("startBar").value = "1";
+  updateDecoderBanner();
+  renderScore(-1);
+  document.getElementById("statusText").textContent = `已一次性完整展开${titleLabel}（共 ${bars.length} 小节 · 全部通过零错音校验）`;
+}
+
+let currentAccomp = null;
+async function loadBuiltInScore(xmlFile, title, accompFile) {
+  currentAccomp = null;
+  try {
+    const [resp, accResp] = await Promise.all([
+      fetch("./" + xmlFile + "?v=" + Date.now()),
+      accompFile ? fetch("./" + accompFile + "?v=" + Date.now()).catch(() => null) : Promise.resolve(null),
+    ]);
+    const parsed = parseMusicXmlText(await resp.text());
+    if (!parsed) return;
+    if (accResp && accResp.ok) currentAccomp = await accResp.json();
+    loadFullParsedSong(parsed, title);
+  } catch (err) {
+    gen8Bars("F");
+  }
+}
+
+function loadBuiltInViva() {
+  return loadBuiltInScore("viva_la_musica_soprano.musicxml", "《Viva la Musica》女高音全曲", "viva_accompaniment.json");
+}
+
+document.getElementById("songSelect").onchange = (e) => {
+  if (e.target.value === "viva") {
+    document.getElementById("btnRandom8").style.display = "none";
+    loadBuiltInViva();
+  } else if (e.target.value === "hfig") {
+    document.getElementById("btnRandom8").style.display = "none";
+    loadBuiltInScore("how_far_ill_go_soprano.musicxml", "《How Far I'll Go》女高音全曲", "hfig_accompaniment.json");
+  } else {
+    currentAccomp = null;
+    document.getElementById("btnRandom8").style.display = "inline-block";
+    gen8Bars(document.getElementById("keySelect").value);
+  }
+};
+
+document.getElementById("xmlFile").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const parsed = parseMusicXmlText(await f.text());
+  if (!parsed) return;
+  loadFullParsedSong(parsed, `《${f.name}》`);
 };
 
 async function startMic() {
@@ -538,7 +708,7 @@ async function startMic() {
   } catch { document.getElementById("pitchText").textContent = "🎤 需授权麦克风"; }
 }
 
-gen8Bars("F");
+loadBuiltInViva();
 </script>
 </body>
 </html>
