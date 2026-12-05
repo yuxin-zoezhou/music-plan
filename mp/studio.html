@@ -27,10 +27,10 @@
     body { margin: 6px auto; padding: 0 8px 36px; }
     h2 { font-size: 16px !important; }
     .card { padding: 10px 10px; margin-bottom: 8px; }
-    .sticky-bar { top: 2px; padding: 8px 10px; margin-bottom: 8px; }
+    .sticky-bar { position: static; padding: 8px 10px; margin-bottom: 8px; }
     button, select, input[type=file] { padding: 7px 9px; font-size: 13px; max-width: 100%; }
     #songSelect { width: 100%; }
-    #paper { min-width: 0; margin-left: 52px; }
+    #paper { min-width: 0; margin-left: 72px; }
     .lamp { width: 22px; height: 22px; font-size: 11px; }
   }
   .abcjs-highlight path, .abcjs-highlight rect { fill: #2563eb !important; stroke: #2563eb !important; }
@@ -275,7 +275,7 @@ function formatBarAbc(barNotes, showSol) {
 
 function buildAbcString() {
   const showSol = document.getElementById("showSolfege").checked && !blindQuizActive;
-  let lines = [`X:1`, `%%barnumbers 1`, `M:4/4`, `L:1/8`, `K:${currentKey} clef=treble`];
+  let lines = [`X:1`, `%%barnumbers 1`, `%%staffsep 54`, `M:4/4`, `L:1/8`, `K:${currentKey} clef=treble`];
   const barsPerLine = window.innerWidth <= 720 ? 2 : 4;
   const totalRows = Math.ceil(bars.length / barsPerLine);
   for (let row = 0; row < totalRows; row++) {
@@ -342,7 +342,7 @@ function renderScore(activeIdx = -1) {
   const isMob = window.innerWidth <= 720;
   visualObj = ABCJS.renderAbc("paper", abc, {
     responsive: "resize",
-    staffwidth: isMob ? Math.max(250, window.innerWidth - 88) : 840,
+    staffwidth: isMob ? Math.max(230, window.innerWidth - 106) : 840,
     paddingleft: 10,
     paddingright: 16,
     paddingtop: 16,
@@ -411,19 +411,22 @@ function drawExactRuler() {
         overlay.appendChild(guide);
       }
 
-      const xCol = pos % 2 === 0 ? 26 : 62;
+      const isMobRuler = window.innerWidth <= 720;
+      const xCol = isMobRuler ? (pos % 2 === 0 ? 18 : 48) : (pos % 2 === 0 ? 26 : 62);
+      const pillW = isMobRuler ? 26 : 32;
+      const paperLeft = isMobRuler ? 72 : 92;
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.style.pointerEvents = "auto"; g.style.cursor = "pointer";
 
       const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      tick.setAttribute("x1", String(xCol + 14)); tick.setAttribute("x2", "92");
+      tick.setAttribute("x1", String(xCol + pillW / 2)); tick.setAttribute("x2", String(paperLeft));
       tick.setAttribute("y1", String(y)); tick.setAttribute("y2", String(y));
       tick.setAttribute("stroke", isDo && showRuler ? "#dc2626" : "#cbd5e1");
       g.appendChild(tick);
 
       const pill = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      pill.setAttribute("x", String(xCol - 16)); pill.setAttribute("y", String(y - 7.5));
-      pill.setAttribute("width", "32"); pill.setAttribute("height", "15"); pill.setAttribute("rx", "7");
+      pill.setAttribute("x", String(xCol - pillW / 2)); pill.setAttribute("y", String(y - 7.5));
+      pill.setAttribute("width", String(pillW)); pill.setAttribute("height", "15"); pill.setAttribute("rx", "7");
 
       const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
       txt.setAttribute("x", String(xCol)); txt.setAttribute("y", String(y + 3.8));
