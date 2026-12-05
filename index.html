@@ -1059,21 +1059,21 @@ async function startMic() {
 
 // ---- Daily 15-Key Scale Card + Audio Player ----
 const SCALE_ITEMS = [
-  { id: "c0", sec: "♮ 无升降号", name: "0 升降 · C 大调", loc: "do = 下加1线 / 第3间", count: 0, type: "c", doSteps: [-2, 5], file: "./audio_pack/00_C_major.mp3" },
-  { id: "s1", sec: "♯ 升号调（最后♯往上半格 = do）", name: "1♯ · G 大调", loc: "do = 第2线 / 上加1间", count: 1, type: "sharp", doSteps: [2, 9], last: 0, file: "./audio_pack/01_1sharp_G.mp3" },
-  { id: "s2", name: "2♯ · D 大调", loc: "do = 下加1间 / 第4线", count: 2, type: "sharp", doSteps: [-1, 6], last: 1, file: "./audio_pack/02_2sharp_D.mp3" },
-  { id: "s3", name: "3♯ · A 大调", loc: "do = 第2间 / 上加1线", count: 3, type: "sharp", doSteps: [3, 10], last: 2, file: "./audio_pack/03_3sharp_A.mp3" },
-  { id: "s4", name: "4♯ · E 大调", loc: "do = 第1线 / 第4间", count: 4, type: "sharp", doSteps: [0, 7], last: 3, file: "./audio_pack/04_4sharp_E.mp3" },
-  { id: "s5", name: "5♯ · B 大调", loc: "do = 下加2间 / 第3线", count: 5, type: "sharp", doSteps: [-3, 4], last: 4, file: "./audio_pack/05_5sharp_B.mp3" },
-  { id: "s6", name: "6♯ · F♯ 大调", loc: "do = 第1间 / 第5线", count: 6, type: "sharp", doSteps: [1, 8], last: 5, file: "./audio_pack/06_6sharp_Fsharp.mp3" },
-  { id: "s7", name: "7♯ · C♯ 大调", loc: "do = 下加1线 / 第3间", count: 7, type: "sharp", doSteps: [-2, 5], last: 6, file: "./audio_pack/07_7sharp_Csharp.mp3" },
-  { id: "f1", sec: "♭ 降号调（倒数第2个♭ = do）", name: "1♭ · F 大调", loc: "do = 第1间 / 第5线", count: 1, type: "flat", doSteps: [1, 8], penult: -1, file: "./audio_pack/08_1flat_F.mp3" },
-  { id: "f2", name: "2♭ · B♭ 大调", loc: "do = 下加2间 / 第3线", count: 2, type: "flat", doSteps: [-3, 4], penult: 0, file: "./audio_pack/09_2flat_Bb.mp3" },
-  { id: "f3", name: "3♭ · E♭ 大调", loc: "do = 第1线 / 第4间", count: 3, type: "flat", doSteps: [0, 7], penult: 1, file: "./audio_pack/10_3flat_Eb.mp3" },
-  { id: "f4", name: "4♭ · A♭ 大调", loc: "do = 第2间 / 上加1线", count: 4, type: "flat", doSteps: [3, 10], penult: 2, file: "./audio_pack/11_4flat_Ab.mp3" },
-  { id: "f5", name: "5♭ · D♭ 大调", loc: "do = 下加1间 / 第4线", count: 5, type: "flat", doSteps: [-1, 6], penult: 3, file: "./audio_pack/12_5flat_Db.mp3" },
-  { id: "f6", name: "6♭ · G♭ 大调", loc: "do = 第2线 / 上加1间", count: 6, type: "flat", doSteps: [2, 9], penult: 4, file: "./audio_pack/13_6flat_Gb.mp3" },
-  { id: "f7", name: "7♭ · C♭ 大调", loc: "do = 下加1线 / 第3间", count: 7, type: "flat", doSteps: [-2, 5], penult: 5, file: "./audio_pack/14_7flat_Cb.mp3" },
+  { id: "c0", sec: "♮ 无升降号", name: "0 升降 · C 大调", loc: "do = 下加1线 / 第3间 · 起唱:下1线do", count: 0, type: "c", doSteps: [-2, 5], startStep: -2, startLbl: "起do", file: "./audio_pack/00_C_major.mp3" },
+  { id: "s1", sec: "♯ 升号调（最后♯往上半格 = do）", name: "1♯ · G 大调", loc: "do = 第2线 / 上加1间 · 起唱:下1间sol", count: 1, type: "sharp", doSteps: [2, 9], startStep: -1, startLbl: "起sol", last: 0, file: "./audio_pack/01_1sharp_G.mp3" },
+  { id: "s2", name: "2♯ · D 大调", loc: "do = 下加1间 / 第4线 · 起唱:下1间do", count: 2, type: "sharp", doSteps: [-1, 6], startStep: -1, startLbl: "起do", last: 1, file: "./audio_pack/02_2sharp_D.mp3" },
+  { id: "s3", name: "3♯ · A 大调", loc: "do = 第2间 / 上加1线 · 起唱:下1线mi", count: 3, type: "sharp", doSteps: [3, 10], startStep: -2, startLbl: "起mi", last: 2, file: "./audio_pack/03_3sharp_A.mp3" },
+  { id: "s4", name: "4♯ · E 大调", loc: "do = 第1线 / 第4间 · 起唱:第1线do", count: 4, type: "sharp", doSteps: [0, 7], startStep: 0, startLbl: "起do", last: 3, file: "./audio_pack/04_4sharp_E.mp3" },
+  { id: "s5", name: "5♯ · B 大调", loc: "do = 下加2间 / 第3线 · 起唱:下1间re", count: 5, type: "sharp", doSteps: [-3, 4], startStep: -1, startLbl: "起re", last: 4, file: "./audio_pack/05_5sharp_B.mp3" },
+  { id: "s6", name: "6♯ · F♯ 大调", loc: "do = 第1间 / 第5线 · 起唱:第1间do", count: 6, type: "sharp", doSteps: [1, 8], startStep: 1, startLbl: "起do", last: 5, file: "./audio_pack/06_6sharp_Fsharp.mp3" },
+  { id: "s7", name: "7♯ · C♯ 大调", loc: "do = 下加1线 / 第3间 · 起唱:下1线do", count: 7, type: "sharp", doSteps: [-2, 5], startStep: -2, startLbl: "起do", last: 6, file: "./audio_pack/07_7sharp_Csharp.mp3" },
+  { id: "f1", sec: "♭ 降号调（倒数第2个♭ = do）", name: "1♭ · F 大调", loc: "do = 第1间 / 第5线 · 起唱:第1间do", count: 1, type: "flat", doSteps: [1, 8], startStep: 1, startLbl: "起do", penult: -1, file: "./audio_pack/08_1flat_F.mp3" },
+  { id: "f2", name: "2♭ · B♭ 大调", loc: "do = 下加2间 / 第3线 · 起唱:下1线re", count: 2, type: "flat", doSteps: [-3, 4], startStep: -2, startLbl: "起re", penult: 0, file: "./audio_pack/09_2flat_Bb.mp3" },
+  { id: "f3", name: "3♭ · E♭ 大调", loc: "do = 第1线 / 第4间 · 起唱:第1线do", count: 3, type: "flat", doSteps: [0, 7], startStep: 0, startLbl: "起do", penult: 1, file: "./audio_pack/10_3flat_Eb.mp3" },
+  { id: "f4", name: "4♭ · A♭ 大调", loc: "do = 第2间 / 上加1线 · 起唱:下1线mi", count: 4, type: "flat", doSteps: [3, 10], startStep: -2, startLbl: "起mi", penult: 2, file: "./audio_pack/11_4flat_Ab.mp3" },
+  { id: "f5", name: "5♭ · D♭ 大调", loc: "do = 下加1间 / 第4线 · 起唱:下1间do", count: 5, type: "flat", doSteps: [-1, 6], startStep: -1, startLbl: "起do", penult: 3, file: "./audio_pack/12_5flat_Db.mp3" },
+  { id: "f6", name: "6♭ · G♭ 大调", loc: "do = 第2线 / 上加1间 · 起唱:下1间sol", count: 6, type: "flat", doSteps: [2, 9], startStep: -1, startLbl: "起sol", penult: 4, file: "./audio_pack/13_6flat_Gb.mp3" },
+  { id: "f7", name: "7♭ · C♭ 大调", loc: "do = 下加1线 / 第3间 · 起唱:下1线do", count: 7, type: "flat", doSteps: [-2, 5], startStep: -2, startLbl: "起do", penult: 5, file: "./audio_pack/14_7flat_Cb.mp3" },
 ];
 
 const SHARP_POS_CARD = [8, 5, 9, 6, 3, 7, 4];
@@ -1095,8 +1095,14 @@ function makeCardStaffSvg(item) {
     const col = hl ? (item.type === "sharp" ? "#d97706" : "#0284c7") : "#64748b";
     svg += `<text x="${x}" y="${y + 5.5}" font-size="19" font-weight="bold" fill="${col}" font-family="serif">${item.type === "sharp" ? "♯" : "♭"}</text>`;
   }
+  if (!item.doSteps.includes(item.startStep)) {
+    const sx = 152, sy = yOf(item.startStep);
+    if (item.startStep <= -2) svg += `<line x1="${sx - 10}" y1="${yOf(-2)}" x2="${sx + 10}" y2="${yOf(-2)}" stroke="#334155" stroke-width="1.2"/>`;
+    svg += `<ellipse cx="${sx}" cy="${sy}" rx="6" ry="4" transform="rotate(-15 ${sx} ${sy})" fill="#0d9488" stroke="#115e59" stroke-width="1"/>`;
+    svg += `<text x="${sx - 10}" y="${sy - 6.5}" font-size="8.5" font-weight="800" fill="#0f766e">${item.startLbl}</text>`;
+  }
   item.doSteps.forEach((ds, idx) => {
-    const nx = 176 + idx * 28, ny = yOf(ds);
+    const nx = 180 + idx * 28, ny = yOf(ds);
     if (ds <= -2) svg += `<line x1="${nx - 10}" y1="${yOf(-2)}" x2="${nx + 10}" y2="${yOf(-2)}" stroke="#334155" stroke-width="1.2"/>`;
     if (ds >= 10) svg += `<line x1="${nx - 10}" y1="${yOf(10)}" x2="${nx + 10}" y2="${yOf(10)}" stroke="#334155" stroke-width="1.2"/>`;
     svg += `<ellipse cx="${nx}" cy="${ny}" rx="6.2" ry="4.2" transform="rotate(-15 ${nx} ${ny})" fill="#e11d48" stroke="#881337" stroke-width="1"/>`;
