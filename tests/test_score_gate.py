@@ -48,3 +48,30 @@ def test_zero_error_gate_passes_valid_and_blocks_corrupted_omr(tmp_path: Path):
     assert bad["ok"] is False
     assert bad["status"] == "BLOCKED_MEASURE_MISMATCH"
     assert "Measure 1" in bad["errors"][0]
+
+
+def test_real_scores_per_measure_key_and_alignment():
+    import json
+
+    mp_dir = Path(__file__).resolve().parent.parent / "mp"
+
+    hfig = verify_and_extract_musicxml(mp_dir / "how_far_ill_go_soprano.musicxml")
+    assert hfig["ok"] is True
+    assert hfig["measure_count"] == 54
+    assert hfig["landmarks"]["fifths"] == 4  # initial key E major (not overwritten by m.45 F major!)
+    assert all(m["fifths"] == 4 for m in hfig["measures"][:44])
+    assert all(m["fifths"] == -1 for m in hfig["measures"][44:])
+    hfig_acc = json.loads((mp_dir / "hfig_accompaniment.json").read_text(encoding="utf-8"))
+    assert len(hfig_acc) == 54
+
+    viva = verify_and_extract_musicxml(mp_dir / "viva_la_musica_soprano.musicxml")
+    assert viva["ok"] is True
+    assert viva["measure_count"] == 104
+    assert viva["landmarks"]["fifths"] == -1
+    viva_acc = json.loads((mp_dir / "viva_accompaniment.json").read_text(encoding="utf-8"))
+    assert len(viva_acc) == 104
+    assert all(str(i) in viva_acc for i in range(1, 105))
+    viva_perc = json.loads((mp_dir / "viva_percussion.json").read_text(encoding="utf-8"))
+    assert len(viva_perc) > 0
+    assert viva_perc["7"] == {"clap": [2], "stamp": [0, 1, 3]}
+

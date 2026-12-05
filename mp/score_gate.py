@@ -55,6 +55,8 @@ def verify_and_extract_musicxml(xml_path: Path, part_index: int = 0) -> dict:
 
     divisions = 1
     fifths = 0
+    initial_fifths: int | None = None
+    key_changes: list[dict] = []
     beats, beat_type = 4, 4
     errors: list[str] = []
     measures_out: list[dict] = []
@@ -67,6 +69,9 @@ def verify_and_extract_musicxml(xml_path: Path, part_index: int = 0) -> dict:
                 divisions = int(d)
             if (f := attr.findtext("key/fifths")) is not None:
                 fifths = int(f)
+                if initial_fifths is None:
+                    initial_fifths = fifths
+                key_changes.append({"measure": m_num, "fifths": fifths})
             if (b := attr.findtext("time/beats")) is not None and (bt := attr.findtext("time/beat-type")) is not None:
                 beats, beat_type = int(b), int(bt)
 
@@ -116,14 +121,15 @@ def verify_and_extract_musicxml(xml_path: Path, part_index: int = 0) -> dict:
         is_pickup = (str(m_num) == "0" or m.attrib.get("implicit") == "yes") and 0 < primary_sum < expected_q
         if primary_sum != expected_q and not is_pickup:
             errors.append(f"Measure {m_num}: beat sum {float(primary_sum):.3g} != expected {float(expected_q):.3g} ({beats}/{beat_type})")
-        measures_out.append({"number": m_num, "beats_sum": float(primary_sum), "pickup": is_pickup, "notes": notes_out})
+        measures_out.append({"number": m_num, "fifths": fifths, "beats_sum": float(primary_sum), "pickup": is_pickup, "notes": notes_out})
 
     return {
         "ok": len(errors) == 0 and len(measures_out) > 0,
         "status": "VERIFIED" if (len(errors) == 0 and measures_out) else "BLOCKED_MEASURE_MISMATCH",
         "errors": errors,
         "time_signature": f"{beats}/{beat_type}",
-        "landmarks": movable_do_landmarks(fifths),
+        "landmarks": movable_do_landmarks(initial_fifths if initial_fifths is not None else fifths),
+        "key_changes": key_changes,
         "measure_count": len(measures_out),
         "measures": measures_out,
     }
