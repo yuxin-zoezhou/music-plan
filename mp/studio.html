@@ -20,9 +20,19 @@
   .lamp.on-strong { background: #ef4444; border-color: #dc2626; color: #fff; transform: scale(1.14); }
   .lamp.on-weak { background: #3b82f6; border-color: #2563eb; color: #fff; transform: scale(1.08); }
   .decoder-box { background: #f8fafc; border-left: 4px solid #2563eb; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; line-height: 1.6; margin-top: 4px; }
-  #scoreBoard { display: flex; align-items: stretch; background: #fffefb; border: 1px solid #e5e7eb; border-radius: 10px; overflow-x: auto; position: relative; }
+  #scoreBoard { display: flex; align-items: stretch; background: #fffefb; border: 1px solid #e5e7eb; border-radius: 10px; overflow-x: hidden; position: relative; }
   #paper { flex: 1; min-width: 740px; margin-left: 92px; position: relative; }
   #rulerOverlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  @media (max-width: 720px) {
+    body { margin: 6px auto; padding: 0 8px 36px; }
+    h2 { font-size: 16px !important; }
+    .card { padding: 10px 10px; margin-bottom: 8px; }
+    .sticky-bar { top: 2px; padding: 8px 10px; margin-bottom: 8px; }
+    button, select, input[type=file] { padding: 7px 9px; font-size: 13px; max-width: 100%; }
+    #songSelect { width: 100%; }
+    #paper { min-width: 0; margin-left: 52px; }
+    .lamp { width: 22px; height: 22px; font-size: 11px; }
+  }
   .abcjs-highlight path, .abcjs-highlight rect { fill: #2563eb !important; stroke: #2563eb !important; }
   #btnTapPad { width: 100%; padding: 14px; font-size: 17px; font-weight: 700; background: #eef2ff; border: 2px solid #6366f1; color: #312e81; border-radius: 10px; display: none; margin-top: 8px; user-select: none; }
   #btnTapPad:active { background: #6366f1; color: #fff; }
@@ -146,12 +156,30 @@ function posToPitch(pos, keyName, explicitAlter = null) {
 let actx = null, playing = false, step = 1, stopTokens = [], expectedTapTimes = [], tapDiffs = [], micStarted = false;
 let blindQuizActive = false, currentKey = "F", bars = [], visualObj = null, renderedNoteElemSets = [];
 
+let playbackGain = null;
+let activeOscs = [];
+let audioUnlocked = false;
+
 function ensureAudio() {
+  if (navigator.audioSession) { try { navigator.audioSession.type = "playback"; } catch {} }
   if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
   if (actx.state === "suspended") actx.resume();
+  if (!audioUnlocked) {
+    try {
+      const buf = actx.createBuffer(1, 1, 22050);
+      const src = actx.createBufferSource();
+      src.buffer = buf; src.connect(actx.destination); src.start(0);
+      audioUnlocked = true;
+    } catch {}
+  }
 }
 
-function playPiano(midi, dur = 0.5, when = 0, vol = 0.42) {
+function getAudioDest(isPlayback) {
+  if (isPlayback && playbackGain) return playbackGain;
+  return actx.destination;
+}
+
+function playPiano(midi, dur = 0.5, when = 0, vol = 0.42, isPlayback = false) {
   if (!Number.isFinite(midi)) return;
   ensureAudio();
   const t = Math.max(actx.currentTime, when || actx.currentTime);
@@ -161,15 +189,16 @@ function playPiano(midi, dur = 0.5, when = 0, vol = 0.42) {
   master.gain.linearRampToValueAtTime(vol, t + 0.012);
   master.gain.exponentialRampToValueAtTime(vol * 0.48, t + Math.min(0.28, dur * 0.55));
   master.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  master.connect(actx.destination);
+  master.connect(getAudioDest(isPlayback));
   [[1, "triangle", 0.68], [2, "sine", 0.24], [3, "sine", 0.08]].forEach(([mult, type, w]) => {
     const osc = actx.createOscillator(), g = actx.createGain();
     osc.type = type; osc.frequency.value = hz * mult; g.gain.value = w;
     osc.connect(g); g.connect(master); osc.start(t); osc.stop(t + dur + 0.02);
+    if (isPlayback) activeOscs.push(osc);
   });
 }
 
-function playWoodblock(isDownbeat, when) {
+function playWoodblock(isDownbeat, when, isPlayback = false) {
   ensureAudio();
   const t = Math.max(actx.currentTime, when || actx.currentTime);
   const osc = actx.createOscillator(), g = actx.createGain();
@@ -178,16 +207,18 @@ function playWoodblock(isDownbeat, when) {
   osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 620 : 440, t + 0.045);
   g.gain.setValueAtTime(isDownbeat ? 0.36 : 0.22, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-  osc.connect(g); g.connect(actx.destination); osc.start(t); osc.stop(t + 0.06);
+  osc.connect(g); g.connect(getAudioDest(isPlayback)); osc.start(t); osc.stop(t + 0.06);
+  if (isPlayback) activeOscs.push(osc);
 }
 
-function playRhythmTick(when) {
+function playRhythmTick(when, isPlayback = false) {
   ensureAudio();
   const t = Math.max(actx.currentTime, when || actx.currentTime);
   const osc = actx.createOscillator(), g = actx.createGain();
   osc.type = "triangle"; osc.frequency.setValueAtTime(1480, t);
   g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
-  osc.connect(g); g.connect(actx.destination); osc.start(t); osc.stop(t + 0.035);
+  osc.connect(g); g.connect(getAudioDest(isPlayback)); osc.start(t); osc.stop(t + 0.035);
+  if (isPlayback) activeOscs.push(osc);
 }
 
 function gen8Bars(keyName) {
@@ -245,9 +276,10 @@ function formatBarAbc(barNotes, showSol) {
 function buildAbcString() {
   const showSol = document.getElementById("showSolfege").checked && !blindQuizActive;
   let lines = [`X:1`, `%%barnumbers 1`, `M:4/4`, `L:1/8`, `K:${currentKey} clef=treble`];
-  const totalRows = Math.ceil(bars.length / 4);
+  const barsPerLine = window.innerWidth <= 720 ? 2 : 4;
+  const totalRows = Math.ceil(bars.length / barsPerLine);
   for (let row = 0; row < totalRows; row++) {
-    const slice = bars.slice(row * 4, row * 4 + 4);
+    const slice = bars.slice(row * barsPerLine, row * barsPerLine + barsPerLine);
     if (!slice.length) continue;
     const noteStr = slice.map((b, bi) => {
       return formatBarAbc(b, showSol) + (row === totalRows - 1 && bi === slice.length - 1 ? " |]" : " |");
@@ -307,9 +339,10 @@ function highlightFlatNote(activeIdx, autoScroll = false) {
 function renderScore(activeIdx = -1) {
   const abc = buildAbcString();
   const flat = getFlatNotes();
+  const isMob = window.innerWidth <= 720;
   visualObj = ABCJS.renderAbc("paper", abc, {
     responsive: "resize",
-    staffwidth: 840,
+    staffwidth: isMob ? Math.max(250, window.innerWidth - 88) : 840,
     paddingleft: 10,
     paddingright: 16,
     paddingtop: 16,
@@ -435,61 +468,112 @@ function clearTimers() {
   document.querySelectorAll("#beatLamps .lamp").forEach(l => l.className = "lamp");
 }
 
+function stopPlayback() {
+  playing = false;
+  clearTimers();
+  activeOscs.forEach(osc => { try { osc.stop(0); osc.disconnect(); } catch {} });
+  activeOscs = [];
+  if (playbackGain) {
+    try { playbackGain.disconnect(); } catch {}
+    playbackGain = null;
+  }
+  document.getElementById("btnPlay").textContent = "▶ 开始带练";
+  highlightFlatNote(-1, false);
+}
+
+function getBarSecPerBeat(barIdx, baseBpm, songVal) {
+  if (songVal === "hfig" && baseBpm === 80 && barIdx >= 44) return 60 / 85;
+  return 60 / baseBpm;
+}
+
 document.getElementById("btnPlay").onclick = () => {
   if (playing) {
-    playing = false; clearTimers();
-    document.getElementById("btnPlay").textContent = "▶ 开始带练";
-    highlightFlatNote(-1, false);
+    stopPlayback();
+    document.getElementById("statusText").textContent = "已停止播放";
     return;
   }
-  ensureAudio(); clearTimers();
-  playing = true; document.getElementById("btnPlay").textContent = "⏹ 停止";
+  stopPlayback();
+  ensureAudio();
+  playbackGain = actx.createGain();
+  playbackGain.gain.value = 1;
+  playbackGain.connect(actx.destination);
+  playing = true;
+  document.getElementById("btnPlay").textContent = "⏹ 停止";
 
-  const secPerBeat = 60 / parseFloat(document.getElementById("bpm").value || "88");
+  const songVal = document.getElementById("songSelect").value;
+  const baseBpm = parseFloat(document.getElementById("bpm").value || "88");
   const startBarIdx = Math.max(0, Math.min(bars.length - 1, (parseInt(document.getElementById("startBar").value, 10) || 1) - 1));
   const allFlat = getFlatNotes();
   const playNotes = allFlat.filter(n => n.barIdx >= startBarIdx);
-  const totalNoteBeats = Math.round(playNotes.reduce((s, n) => s + n.beats, 0));
-  const countInBeats = 4, totalBeats = countInBeats + totalNoteBeats;
-  const t0 = actx.currentTime + 0.15;
 
-  for (let b = 0; b < totalBeats; b++) {
-    const beatTime = t0 + b * secPerBeat, inBar = b % 4;
-    playWoodblock(inBar === 0, beatTime);
+  // Build exact bar start times (supports tempo shift at bar 45 in How Far I'll Go)
+  const t0 = actx.currentTime + 0.15;
+  const countInBeats = 4;
+  const initSpb = getBarSecPerBeat(startBarIdx, baseBpm, songVal);
+  for (let b = 0; b < countInBeats; b++) {
+    const beatTime = t0 + b * initSpb, inBar = b % 4;
+    playWoodblock(inBar === 0, beatTime, true);
     stopTokens.push(setTimeout(() => {
       if (!playing) return;
       document.querySelectorAll("#beatLamps .lamp").forEach((el, i) => {
         el.className = i === inBar ? (inBar === 0 ? "lamp on-strong" : "lamp on-weak") : "lamp";
       });
-      if (b < countInBeats) document.getElementById("statusText").textContent = `第 ${startBarIdx + 1} 小节起播 · 预备拍：${inBar + 1} ...`;
+      document.getElementById("statusText").textContent = `第 ${startBarIdx + 1} 小节起播 · 预备拍：${inBar + 1} ...`;
     }, Math.max(0, (beatTime - actx.currentTime) * 1000)));
   }
 
+  let curT = t0 + countInBeats * initSpb;
+  const barStartTime = {};
+  const barSpb = {};
+  for (let bi = startBarIdx; bi < bars.length; bi++) {
+    barStartTime[bi] = curT;
+    const spb = getBarSecPerBeat(bi, baseBpm, songVal);
+    barSpb[bi] = spb;
+    const barDur = bars[bi].reduce((s, x) => s + x.beats, 0) || 4;
+    const nBeats = Math.round(barDur);
+    for (let b = 0; b < nBeats; b++) {
+      const bt = curT + b * spb;
+      playWoodblock(b === 0, bt, true);
+      stopTokens.push(setTimeout(() => {
+        if (!playing) return;
+        document.querySelectorAll("#beatLamps .lamp").forEach((el, i) => {
+          el.className = i === (b % 4) ? (b === 0 ? "lamp on-strong" : "lamp on-weak") : "lamp";
+        });
+        if (songVal === "hfig" && baseBpm === 80 && bi === 44 && b === 0) {
+          document.getElementById("bpm").value = "85";
+        }
+      }, Math.max(0, (bt - actx.currentTime) * 1000)));
+    }
+    curT += barDur * spb;
+  }
+  const accBeats = (curT - t0) / initSpb;
+
   expectedTapTimes = []; tapDiffs = [];
-  let accBeats = countInBeats;
   const playDemoRhythm = document.getElementById("playRhythmDemo").checked;
   const withMelody = document.getElementById("playMelody").checked;
   const withAccomp = document.getElementById("playAccomp")?.checked && currentAccomp;
   if (withAccomp) {
-    let barBeatOffset = countInBeats;
     for (let bi = startBarIdx; bi < bars.length; bi++) {
-      const barDur = bars[bi].notes.reduce((s, x) => s + x.beats, 0) || 4;
+      const spb = barSpb[bi], bStart = barStartTime[bi];
       const evs = currentAccomp[String(bi + 1)] || [];
       for (const [bOff, midi, dur] of evs) {
-        playPiano(midi, Math.max(0.12, dur * secPerBeat * 0.9), t0 + (barBeatOffset + bOff) * secPerBeat, 0.22);
+        playPiano(midi, Math.max(0.12, dur * spb * 0.9), bStart + bOff * spb, 0.22, true);
       }
-      barBeatOffset += barDur;
     }
   }
+
+  let barNoteOffset = 0, lastBarIdx = -1;
   playNotes.forEach((n, idx) => {
-    const noteTime = t0 + accBeats * secPerBeat;
+    if (n.barIdx !== lastBarIdx) { barNoteOffset = 0; lastBarIdx = n.barIdx; }
+    const spb = barSpb[n.barIdx] || initSpb;
+    const noteTime = (barStartTime[n.barIdx] || t0) + barNoteOffset * spb;
     if (!n.rest && !n.tieStop) {
       expectedTapTimes.push(noteTime);
-      if (playDemoRhythm && (step === 1 || step === 2)) playRhythmTick(noteTime);
+      if (playDemoRhythm && (step === 1 || step === 2)) playRhythmTick(noteTime, true);
       if (withMelody && !blindQuizActive) {
         let tieDur = n.beats, k = idx + 1;
         while (playNotes[k] && playNotes[k].tieStop) { tieDur += playNotes[k].beats; k++; }
-        playPiano(n.midi, tieDur * secPerBeat * 0.92, noteTime, 0.42);
+        playPiano(n.midi, tieDur * spb * 0.92, noteTime, 0.42, true);
       }
     }
     stopTokens.push(setTimeout(() => {
@@ -502,20 +586,18 @@ document.getElementById("btnPlay").onclick = () => {
           : `第 ${n.barIdx + 1} 小节 · ${n.solfege}${lyrHint} (${n.beats}拍)`;
       }
     }, Math.max(0, (noteTime - actx.currentTime) * 1000)));
-    accBeats += n.beats;
+    barNoteOffset += n.beats;
   });
 
   stopTokens.push(setTimeout(() => {
-    playing = false; clearTimers();
-    document.getElementById("btnPlay").textContent = "▶ 开始带练";
-    highlightFlatNote(-1, false);
+    stopPlayback();
     if (step === 2 && tapDiffs.length) {
       const avg = Math.round(tapDiffs.reduce((a,b)=>a+b,0)/tapDiffs.length);
       document.getElementById("statusText").textContent = `节奏跟敲结算：命中 ${tapDiffs.length}/${expectedTapTimes.length} 音，平均误差 ±${avg} ms`;
     } else {
       document.getElementById("statusText").textContent = "全曲带练完成！";
     }
-  }, (totalBeats + 0.3) * secPerBeat * 1000));
+  }, Math.max(0, (curT - actx.currentTime + 0.3) * 1000)));
 };
 
 document.getElementById("btnCadence").onclick = () => {
@@ -657,22 +739,37 @@ async function loadBuiltInScore(xmlFile, title, accompFile) {
 }
 
 function loadBuiltInViva() {
+  document.getElementById("bpm").value = "144";
   return loadBuiltInScore("viva_la_musica_soprano.musicxml", "《Viva la Musica》女高音全曲", "viva_accompaniment.json");
 }
 
 document.getElementById("songSelect").onchange = (e) => {
+  stopPlayback();
   if (e.target.value === "viva") {
     document.getElementById("btnRandom8").style.display = "none";
     loadBuiltInViva();
   } else if (e.target.value === "hfig") {
     document.getElementById("btnRandom8").style.display = "none";
+    document.getElementById("bpm").value = "80";
     loadBuiltInScore("how_far_ill_go_soprano.musicxml", "《How Far I'll Go》女高音全曲", "hfig_accompaniment.json");
   } else {
     currentAccomp = null;
+    document.getElementById("bpm").value = "88";
     document.getElementById("btnRandom8").style.display = "inline-block";
     gen8Bars(document.getElementById("keySelect").value);
   }
 };
+
+["bpm", "startBar", "playMelody", "playAccomp", "playRhythmDemo", "keySelect"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("change", () => { if (playing) stopPlayback(); });
+});
+
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (bars.length) renderScore(-1); }, 180);
+});
 
 document.getElementById("xmlFile").onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
