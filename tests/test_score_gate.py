@@ -75,3 +75,21 @@ def test_real_scores_per_measure_key_and_alignment():
     assert len(viva_perc) > 0
     assert viva_perc["7"] == {"clap": [2], "stamp": [0, 1, 3]}
 
+    # Verify repeat barlines in Viva MusicXML match PDF (m.1-2, m.12-19, m.49-56)
+    import xml.etree.ElementTree as ET
+    viva_root = ET.parse(mp_dir / "viva_la_musica_soprano.musicxml").getroot()
+    fwd = [m.attrib["number"] for m in viva_root.findall(".//part[1]/measure")
+           if m.find("barline/repeat[@direction='forward']") is not None]
+    bwd = [m.attrib["number"] for m in viva_root.findall(".//part[1]/measure")
+           if m.find("barline/repeat[@direction='backward']") is not None]
+    assert fwd == ["1", "12", "49"]
+    assert bwd == ["2", "19", "56"]
+
+    # Verify audited accompaniment fixes (no 7-tuplets in m.34-39/42-46; Gm on m.84; C octaves in m.72)
+    for b in (34, 35, 36, 37, 38, 39, 42, 43, 44, 45, 46):
+        rh_offs = [ev[0] for ev in viva_acc[str(b)] if ev[1] >= 70]
+        assert rh_offs == [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5]
+    assert any(ev[0] == 3.5 and ev[1] == 72 for ev in viva_acc["72"])
+    assert any(ev[0] == 0 and ev[1] == 46 for ev in viva_acc["84"])  # Bb2 bass under Gm / Soprano Bb4
+
+

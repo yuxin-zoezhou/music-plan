@@ -30,7 +30,8 @@
     .sticky-bar { position: static; padding: 8px 10px; margin-bottom: 8px; }
     button, select, input[type=file] { padding: 7px 9px; font-size: 13px; max-width: 100%; }
     #songSelect { width: 100%; }
-    #paper { min-width: 0; margin-left: 72px; }
+    #paper { min-width: 0; margin-left: 60px; overflow: hidden; }
+    #paper svg { width: 100% !important; height: auto !important; max-width: 100%; display: block; }
     .lamp { width: 22px; height: 22px; font-size: 11px; }
   }
   .abcjs-highlight path, .abcjs-highlight rect { fill: #2563eb !important; stroke: #2563eb !important; }
@@ -47,7 +48,7 @@
   <div class="sticky-bar">
     <div class="row">
       <select id="songSelect" style="font-weight:600;border-color:#1f6feb;color:#1d4ed8;flex:1;min-width:210px">
-        <option value="viva" selected>🎼 《Viva la Musica》女高音全曲 (104小节 · 含拍手跺脚)</option>
+        <option value="viva" selected>🎼 《Viva la Musica》女高音全曲 (104小节·3处反复·含拍手跺脚)</option>
         <option value="hfig">🌊 《How Far I'll Go》女高音全曲 (54小节 · E→F大调)</option>
         <option value="random">🎲 考场随机 8 小节视唱</option>
       </select>
@@ -160,7 +161,7 @@ function posToPitch(pos, keyName, explicitAlter = null) {
 }
 
 let actx = null, playing = false, step = 1, stopTokens = [], expectedTapTimes = [], tapDiffs = [], micStarted = false;
-let blindQuizActive = false, currentKey = "F", bars = [], barKeys = [], visualObj = null, renderedNoteElemSets = [];
+let blindQuizActive = false, currentKey = "F", bars = [], barKeys = [], barRepeats = [], visualObj = null, renderedNoteElemSets = [];
 let currentPerc = null;
 
 let playbackGain = null;
@@ -303,6 +304,7 @@ function gen8Bars(keyName) {
     return { ...p, rest: false, beats, abcDur: abcLen[beats] || "2", lyric: lyrics[lIdx++ % lyrics.length] };
   }));
   barKeys = bars.map(() => keyName);
+  barRepeats = bars.map(() => ({ start: false, end: false }));
   currentPerc = null;
   const pw = document.getElementById("percToggleWrap"); if (pw) pw.style.display = "none";
   document.getElementById("startBar").max = String(bars.length);
@@ -395,7 +397,13 @@ function buildAbcString() {
       const kNow = barKeys[absIdx] || initKey;
       const kPrev = absIdx > 0 ? (barKeys[absIdx - 1] || initKey) : initKey;
       const keyPrefix = (absIdx > 0 && kNow !== kPrev) ? `[K:${kNow}]"^转${kNow}调" ` : "";
-      return keyPrefix + formatBarAbc(b, showSol) + (row === totalRows - 1 && bi === slice.length - 1 ? " |]" : " |");
+      const rep = barRepeats[absIdx] || {};
+      const prevRep = bi > 0 ? (barRepeats[absIdx - 1] || {}) : {};
+      const nextRep = bi + 1 < slice.length ? (barRepeats[absIdx + 1] || {}) : {};
+      const repPrefix = rep.start && (bi === 0 || prevRep.end) ? "|: " : "";
+      const isLastBar = row === totalRows - 1 && bi === slice.length - 1;
+      const barEnd = rep.end ? " :|" : (isLastBar ? " |]" : (nextRep.start ? " |:" : " |"));
+      return repPrefix + keyPrefix + formatBarAbc(b, showSol) + barEnd;
     }).join(" ");
     lines.push(noteStr);
     if (step >= 3 || songVal === "viva" || songVal === "hfig") {
@@ -412,8 +420,15 @@ function buildAbcString() {
     if (hasPerc) {
       lines.push(`[V:P]`);
       const percStr = slice.map((_, bi) => {
-        const barNo = startIdx + bi + 1;
-        return formatPercBarAbc(barNo) + (row === totalRows - 1 && bi === slice.length - 1 ? " |]" : " |");
+        const absIdx = startIdx + bi;
+        const barNo = absIdx + 1;
+        const rep = barRepeats[absIdx] || {};
+        const prevRep = bi > 0 ? (barRepeats[absIdx - 1] || {}) : {};
+        const nextRep = bi + 1 < slice.length ? (barRepeats[absIdx + 1] || {}) : {};
+        const repPrefix = rep.start && (bi === 0 || prevRep.end) ? "|: " : "";
+        const isLastBar = row === totalRows - 1 && bi === slice.length - 1;
+        const barEnd = rep.end ? " :|" : (isLastBar ? " |]" : (nextRep.start ? " |:" : " |"));
+        return repPrefix + formatPercBarAbc(barNo) + barEnd;
       }).join(" ");
       lines.push(percStr);
     }
@@ -461,9 +476,9 @@ function renderScore(activeIdx = -1) {
   const isMob = window.innerWidth <= 720;
   visualObj = ABCJS.renderAbc("paper", abc, {
     responsive: "resize",
-    staffwidth: isMob ? Math.max(230, window.innerWidth - 106) : 840,
-    paddingleft: 10,
-    paddingright: 16,
+    staffwidth: isMob ? 400 : 840,
+    paddingleft: isMob ? 4 : 10,
+    paddingright: isMob ? 12 : 16,
     paddingtop: 16,
     paddingbottom: 18,
     add_classes: true,
@@ -484,6 +499,15 @@ function renderScore(activeIdx = -1) {
     }
   })[0];
 
+  // Prevent abcjs viewBox from clipping dense lines on the right edge
+  const svgEl = document.querySelector("#paper svg");
+  if (svgEl && svgEl.getAttribute("viewBox")) {
+    const vb = svgEl.getAttribute("viewBox").split(/\s+/).map(Number);
+    const bb = svgEl.getBBox();
+    const needW = Math.ceil(bb.x + bb.width + 10);
+    if (needW > vb[2]) svgEl.setAttribute("viewBox", `${vb[0]} ${vb[1]} ${needW} ${vb[3]}`);
+  }
+
   collectRenderedNoteElements();
   highlightFlatNote(activeIdx, false);
   setTimeout(drawExactRuler, 0);
@@ -497,7 +521,8 @@ function drawExactRuler() {
   if (!paperSvg) return;
 
   const boardRect = board.getBoundingClientRect();
-  overlay.setAttribute("width", String(board.scrollWidth));
+  const boardW = board.clientWidth || board.scrollWidth;
+  overlay.setAttribute("width", String(boardW));
   overlay.setAttribute("height", String(board.scrollHeight));
 
   const showRuler = document.getElementById("showRuler").checked && !blindQuizActive;
@@ -524,9 +549,10 @@ function drawExactRuler() {
       const pInfo = posToPitch(pos, rowKey);
       const isDo = pInfo.deg === 0, isTriad = pInfo.deg === 2 || pInfo.deg === 4;
 
+      const isMobRuler = window.innerWidth <= 720;
       if (showRuler && (isDo || isTriad)) {
         const guide = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        guide.setAttribute("x1", "84"); guide.setAttribute("x2", String(board.scrollWidth - 16));
+        guide.setAttribute("x1", isMobRuler ? "54" : "84"); guide.setAttribute("x2", String(boardW - 10));
         guide.setAttribute("y1", String(y)); guide.setAttribute("y2", String(y));
         guide.setAttribute("stroke", isDo ? "rgba(220,38,38,0.28)" : "rgba(37,99,235,0.16)");
         guide.setAttribute("stroke-width", isDo ? "1.9" : "1.2");
@@ -534,11 +560,10 @@ function drawExactRuler() {
         overlay.appendChild(guide);
       }
 
-      const isMobRuler = window.innerWidth <= 720;
       if (!blindQuizActive && (isMobRuler ? !isDo : (!isDo && !isTriad))) continue;
-      const xCol = isMobRuler ? 34 : 46;
-      const pillW = isMobRuler ? 28 : 34;
-      const paperLeft = isMobRuler ? 72 : 92;
+      const xCol = isMobRuler ? 28 : 46;
+      const pillW = isMobRuler ? 26 : 34;
+      const paperLeft = isMobRuler ? 60 : 92;
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.style.pointerEvents = "auto"; g.style.cursor = "pointer";
 
@@ -611,6 +636,36 @@ function getBarSecPerBeat(barIdx, baseBpm, songVal) {
   return 60 / baseBpm;
 }
 
+function buildPlayOrder(startBarIdx, totalBars, repeats) {
+  const order = [];
+  const doneRepeat = new Set();
+  let bi = startBarIdx, guard = 0;
+  while (bi < totalBars && guard < totalBars * 4) {
+    guard++;
+    const rep = (repeats && repeats[bi]) || {};
+    let pass = 1;
+    for (const endIdx of doneRepeat) {
+      let sIdx = 0;
+      for (let k = endIdx; k >= 0; k--) {
+        if (repeats && repeats[k]?.start) { sIdx = k; break; }
+      }
+      if (bi >= sIdx && bi <= endIdx) { pass = 2; break; }
+    }
+    order.push({ barIdx: bi, pass });
+    if (rep.end && !doneRepeat.has(bi)) {
+      doneRepeat.add(bi);
+      let jumpTo = 0;
+      for (let k = bi; k >= 0; k--) {
+        if (repeats && repeats[k]?.start) { jumpTo = k; break; }
+      }
+      bi = jumpTo;
+    } else {
+      bi++;
+    }
+  }
+  return order;
+}
+
 document.getElementById("btnPlay").onclick = () => {
   if (playing) {
     stopPlayback();
@@ -629,9 +684,11 @@ document.getElementById("btnPlay").onclick = () => {
   const baseBpm = parseFloat(document.getElementById("bpm").value || "88");
   const startBarIdx = Math.max(0, Math.min(bars.length - 1, (parseInt(document.getElementById("startBar").value, 10) || 1) - 1));
   const allFlat = getFlatNotes();
-  const playNotes = allFlat.filter(n => n.barIdx >= startBarIdx);
+  const notesByBar = {};
+  allFlat.forEach(n => { (notesByBar[n.barIdx] ||= []).push(n); });
+  const playOrder = buildPlayOrder(startBarIdx, bars.length, barRepeats);
 
-  // Build exact bar start times (supports tempo shift at bar 45 in How Far I'll Go)
+  // Build exact playback timeline following repeat barlines & tempo shifts
   const t0 = actx.currentTime + 0.15;
   const countInBeats = 4;
   const initSpb = getBarSecPerBeat(startBarIdx, baseBpm, songVal);
@@ -648,12 +705,12 @@ document.getElementById("btnPlay").onclick = () => {
   }
 
   let curT = t0 + countInBeats * initSpb;
-  const barStartTime = {};
-  const barSpb = {};
-  for (let bi = startBarIdx; bi < bars.length; bi++) {
-    barStartTime[bi] = curT;
+  const stepStartTime = [];
+  const stepSpb = [];
+  playOrder.forEach(({ barIdx: bi }, stepIdx) => {
+    stepStartTime[stepIdx] = curT;
     const spb = getBarSecPerBeat(bi, baseBpm, songVal);
-    barSpb[bi] = spb;
+    stepSpb[stepIdx] = spb;
     const barDur = bars[bi].reduce((s, x) => s + x.beats, 0) || 4;
     const nBeats = Math.round(barDur);
     for (let b = 0; b < nBeats; b++) {
@@ -670,8 +727,7 @@ document.getElementById("btnPlay").onclick = () => {
       }, Math.max(0, (bt - actx.currentTime) * 1000)));
     }
     curT += barDur * spb;
-  }
-  const accBeats = (curT - t0) / initSpb;
+  });
 
   expectedTapTimes = []; tapDiffs = [];
   const playDemoRhythm = document.getElementById("playRhythmDemo").checked;
@@ -679,36 +735,43 @@ document.getElementById("btnPlay").onclick = () => {
   const withAccomp = document.getElementById("playAccomp")?.checked && currentAccomp;
   const withPerc = document.getElementById("playPerc")?.checked && currentPerc;
   if (withAccomp) {
-    for (let bi = startBarIdx; bi < bars.length; bi++) {
-      const spb = barSpb[bi], bStart = barStartTime[bi];
+    playOrder.forEach(({ barIdx: bi }, stepIdx) => {
+      const spb = stepSpb[stepIdx], bStart = stepStartTime[stepIdx];
       const evs = currentAccomp[String(bi + 1)] || [];
       for (const [bOff, midi, dur] of evs) {
         playPiano(midi, Math.max(0.12, dur * spb * 0.9), bStart + bOff * spb, 0.22, true);
       }
-    }
+    });
   }
   if (withPerc) {
-    for (let bi = startBarIdx; bi < bars.length; bi++) {
-      const spb = barSpb[bi], bStart = barStartTime[bi];
+    playOrder.forEach(({ barIdx: bi }, stepIdx) => {
+      const spb = stepSpb[stepIdx], bStart = stepStartTime[stepIdx];
       const entry = currentPerc[String(bi + 1)];
-      if (!entry) continue;
+      if (!entry) return;
       for (const bOff of (entry.clap || [])) playClap(bStart + bOff * spb, 0.42, true);
       for (const bOff of (entry.stamp || [])) playStamp(bStart + bOff * spb, 0.52, true);
-    }
+    });
   }
 
-  let barNoteOffset = 0, lastBarIdx = -1;
-  playNotes.forEach((n, idx) => {
-    if (n.barIdx !== lastBarIdx) { barNoteOffset = 0; lastBarIdx = n.barIdx; }
-    const spb = barSpb[n.barIdx] || initSpb;
-    const noteTime = (barStartTime[n.barIdx] || t0) + barNoteOffset * spb;
+  // Flatten notes in true repeat playback order so cross-bar ties work on both passes
+  const seqNotes = [];
+  playOrder.forEach(({ barIdx: bi, pass }, stepIdx) => {
+    let off = 0;
+    const spb = stepSpb[stepIdx], bStart = stepStartTime[stepIdx];
+    (notesByBar[bi] || []).forEach(n => {
+      seqNotes.push({ ...n, pass, spb, noteTime: bStart + off * spb });
+      off += n.beats;
+    });
+  });
+
+  seqNotes.forEach((n, idx) => {
     if (!n.rest && !n.tieStop) {
-      expectedTapTimes.push(noteTime);
-      if (playDemoRhythm && (step === 1 || step === 2)) playRhythmTick(noteTime, true);
+      expectedTapTimes.push(n.noteTime);
+      if (playDemoRhythm && (step === 1 || step === 2)) playRhythmTick(n.noteTime, true);
       if (withMelody && !blindQuizActive) {
         let tieDur = n.beats, k = idx + 1;
-        while (playNotes[k] && playNotes[k].tieStop) { tieDur += playNotes[k].beats; k++; }
-        playPiano(n.midi, tieDur * spb * 0.92, noteTime, 0.42, true);
+        while (seqNotes[k] && seqNotes[k].tieStop) { tieDur += seqNotes[k].beats; k++; }
+        playPiano(n.midi, tieDur * n.spb * 0.92, n.noteTime, 0.42, true);
       }
     }
     stopTokens.push(setTimeout(() => {
@@ -716,12 +779,12 @@ document.getElementById("btnPlay").onclick = () => {
       highlightFlatNote(n.globalIdx, true);
       if (step !== 2) {
         const lyrHint = n.lyric ? ` · 词「${n.lyric}」` : "";
+        const passHint = n.pass > 1 ? " (反复第2遍)" : "";
         document.getElementById("statusText").textContent = n.rest
-          ? `第 ${n.barIdx + 1} 小节 · 休止 (${n.beats}拍)`
-          : `第 ${n.barIdx + 1} 小节 · ${n.solfege}${lyrHint} (${n.beats}拍)`;
+          ? `第 ${n.barIdx + 1} 小节${passHint} · 休止 (${n.beats}拍)`
+          : `第 ${n.barIdx + 1} 小节${passHint} · ${n.solfege}${lyrHint} (${n.beats}拍)`;
       }
-    }, Math.max(0, (noteTime - actx.currentTime) * 1000)));
-    barNoteOffset += n.beats;
+    }, Math.max(0, (n.noteTime - actx.currentTime) * 1000)));
   });
 
   stopTokens.push(setTimeout(() => {
@@ -803,7 +866,7 @@ function parseMusicXmlText(xmlText) {
   const errBox = document.getElementById("gateError"); errBox.style.display = "none";
   const fifthsMap = {"-3":"Eb","-2":"Bb","-1":"F","0":"C","1":"G","2":"D","3":"A","4":"E"};
   const abcLen = { 0.125:"/4", 0.25:"/2", 0.5:"1", 0.75:"3/2", 1:"2", 1.5:"3", 2:"4", 3:"6", 4:"8" };
-  let divs = 1, fifths = 0, initialKey = null, beats = 4, beatType = 4, parsedBars = [], parsedBarKeys = [], errs = [];
+  let divs = 1, fifths = 0, initialKey = null, beats = 4, beatType = 4, parsedBars = [], parsedBarKeys = [], parsedBarRepeats = [], errs = [];
   doc.querySelectorAll("part:first-of-type > measure").forEach((m, mi) => {
     const d = m.querySelector("divisions"); if (d) divs = parseInt(d.textContent, 10);
     const kf = m.querySelector("key > fifths");
@@ -841,10 +904,17 @@ function parseMusicXmlText(xmlText) {
     const exp = beats * 4 / beatType;
     const isPickup = (m.getAttribute("number") === "0" || m.getAttribute("implicit") === "yes") && sum > 0 && sum < exp;
     if (Math.abs(sum - exp) > 0.01 && !isPickup) errs.push(`第 ${m.getAttribute("number")||mi+1} 小节拍数总和 ${sum} != ${exp}`);
-    if (barNotes.length) { parsedBars.push(barNotes); parsedBarKeys.push(kName); }
+    if (barNotes.length) {
+      parsedBars.push(barNotes);
+      parsedBarKeys.push(kName);
+      parsedBarRepeats.push({
+        start: !!m.querySelector('barline repeat[direction="forward"]'),
+        end: !!m.querySelector('barline repeat[direction="backward"]')
+      });
+    }
   });
   if (errs.length) { errBox.style.display = "block"; errBox.textContent = "🛑 零错音门禁拦截：" + errs.join("；"); return null; }
-  return { key: initialKey || fifthsMap[String(fifths)] || "C", parsedBars, parsedBarKeys };
+  return { key: initialKey || fifthsMap[String(fifths)] || "C", parsedBars, parsedBarKeys, parsedBarRepeats };
 }
 
 function loadFullParsedSong(parsed, titleLabel) {
@@ -854,13 +924,16 @@ function loadFullParsedSong(parsed, titleLabel) {
   document.getElementById("btnBlindQuiz").classList.remove("active");
   bars = parsed.parsedBars;
   barKeys = parsed.parsedBarKeys || bars.map(() => currentKey);
+  barRepeats = parsed.parsedBarRepeats || bars.map(() => ({ start: false, end: false }));
   const pw = document.getElementById("percToggleWrap");
   if (pw) pw.style.display = (currentPerc && Object.keys(currentPerc).length > 0) ? "inline-flex" : "none";
   document.getElementById("startBar").max = String(bars.length);
   document.getElementById("startBar").value = "1";
   updateDecoderBanner();
   renderScore(-1);
-  document.getElementById("statusText").textContent = `已一次性完整展开${titleLabel}（共 ${bars.length} 小节 · 全部通过零错音校验）`;
+  const repCount = barRepeats.filter(r => r.end).length;
+  const repInfo = repCount ? ` · 含 ${repCount} 处反复 (实唱 ${buildPlayOrder(0, bars.length, barRepeats).length} 小节)` : "";
+  document.getElementById("statusText").textContent = `已一次性完整展开${titleLabel}（共 ${bars.length} 小节${repInfo} · 全部通过零错音校验）`;
 }
 
 let currentAccomp = null;
