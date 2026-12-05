@@ -44,67 +44,69 @@
 <body>
   <h2 style="margin:2px 0 10px;font-size:20px">🎼 女高音 (Soprano) 升团视唱 & 考场认调五步台 <span style="font-size:12px;color:#64748b;font-weight:400">全谱一页直排 · 零错音校验</span></h2>
 
-  <div class="card">
+  <div class="sticky-bar">
     <div class="row">
-      <select id="songSelect" style="font-weight:600;border-color:#1f6feb;color:#1d4ed8">
-        <option value="viva" selected>🎼 《Viva la Musica》女高音全曲 (104小节完整版 · F大调)</option>
-        <option value="hfig">🌊 《How Far I'll Go》女高音全曲 (53小节完整版 · E大调→F大调)</option>
+      <select id="songSelect" style="font-weight:600;border-color:#1f6feb;color:#1d4ed8;flex:1;min-width:210px">
+        <option value="viva" selected>🎼 《Viva la Musica》女高音全曲 (104小节)</option>
+        <option value="hfig">🌊 《How Far I'll Go》女高音全曲 (53小节)</option>
         <option value="random">🎲 考场随机 8 小节视唱</option>
       </select>
-      <select id="keySelect">
-        <option value="C">0 升降 (C大调)</option>
-        <option value="G">1 个 # (G大调)</option>
-        <option value="D">2 个 # (D大调)</option>
-        <option value="A">3 个 # (A大调)</option>
-        <option value="F" selected>1 个 ♭ (F大调)</option>
-        <option value="Bb">2 个 ♭ (Bb大调)</option>
-        <option value="Eb">3 个 ♭ (Eb大调)</option>
-      </select>
-      <button id="btnBlindQuiz" class="exam-btn">🎯 考场盲认闯关</button>
-      <select id="cueMode">
-        <option value="full">考场给音①：A4 + 主和弦 + 起唱音</option>
-        <option value="a4only">考场给音②：仅给标准音 A4=440Hz</option>
-      </select>
-      <button id="btnCadence">🎹 弹考场定调音</button>
-      <button id="btnRandom8" style="display:none">🎲 换一题 (8小节)</button>
-    </div>
-    <div class="row">
-      <label><input type="checkbox" id="showRuler" checked> 左侧显示 <strong>1:1 线间首调对齐尺</strong></label>
-      <label><input type="checkbox" id="showSolfege" checked> 音符上方标首调唱名</label>
-      <label><input type="checkbox" id="playRhythmDemo"> 叠播音符节奏型鼓点示范</label>
-      <input type="file" id="xmlFile" accept=".xml,.musicxml">
-    </div>
-    <div id="decoderBox" class="decoder-box"></div>
-    <div id="gateError" class="err"></div>
-  </div>
-
-  <div class="sticky-bar">
-    <div class="row" id="stepBar">
-      <button data-step="1" class="active">① 定拍律动</button>
-      <button data-step="2">② 练拍子</button>
-      <button data-step="3">③ 按拍读词</button>
-      <button data-step="4">④ 首调视唱</button>
-      <button data-step="5">⑤ 拍准+填词</button>
+      <button id="btnRandom8" style="display:none">🎲 换一题</button>
       <div class="beat-lamps" id="beatLamps">
         <span class="lamp" data-b="0">1</span>
         <span class="lamp" data-b="1">2</span>
         <span class="lamp" data-b="2">3</span>
         <span class="lamp" data-b="3">4</span>
       </div>
-      <span style="margin-left:auto;display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <label style="font-size:13.5px;font-weight:600;color:#1d4ed8;cursor:pointer"><input type="checkbox" id="playMelody" checked> 🎤 女高音音高</label>
-        <label style="font-size:13.5px;font-weight:600;color:#0f766e;cursor:pointer"><input type="checkbox" id="playAccomp" checked> 🎹 钢琴伴奏</label>
-        <span style="font-size:13px">从第 <input id="startBar" type="number" value="1" min="1" max="104" style="width:46px;padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1"> 小节播</span>
-        <span style="font-size:13px">BPM <input id="bpm" type="number" value="88" min="40" max="180" style="width:48px;padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1"></span>
-        <button id="btnPlay" class="active">▶ 开始带练</button>
-      </span>
     </div>
-    <div id="stepGuide" class="hint" style="margin-top:4px">Step 1 定拍：整首 104 小节已一次性展开在下方（每小节左上角标有小节号，原谱速度 ♩=144，初练建议 72–108）。点击任意音符可单点试听并设为起播小节。</div>
+    <div class="row">
+      <label style="font-size:13.5px;font-weight:600;color:#1d4ed8;cursor:pointer"><input type="checkbox" id="playMelody" checked> 🎤 女高音</label>
+      <label style="font-size:13.5px;font-weight:600;color:#0f766e;cursor:pointer"><input type="checkbox" id="playAccomp" checked> 🎹 钢琴伴奏</label>
+      <span style="font-size:13px">第 <input id="startBar" type="number" value="1" min="1" max="104" style="width:44px;padding:4px 5px;border-radius:6px;border:1px solid #cbd5e1"> 小节</span>
+      <span style="font-size:13px">BPM <input id="bpm" type="number" value="144" min="40" max="180" style="width:46px;padding:4px 5px;border-radius:6px;border:1px solid #cbd5e1"></span>
+      <button id="btnPlay" class="active" style="margin-left:auto">▶ 开始带练</button>
+    </div>
     <button id="btnTapPad">🥁 点此触屏打拍子（电脑也可按空格键）</button>
-    <div class="row" style="margin-top:6px;justify-content:space-between">
-      <span id="statusText" class="hint">就绪 · 整首全谱已展开，左侧标尺与每一行五线谱 1:1 像素对齐</span>
-      <span id="pitchText" class="badge">🎤 切到④自动开麦测准</span>
+    <div class="row" style="justify-content:space-between;margin-top:4px">
+      <span id="statusText" class="hint">就绪 · 点击任意音符可试听并从该小节起播</span>
+      <span id="pitchText" class="badge" style="display:none">🎤 测准中</span>
     </div>
+    <details style="margin-top:6px;border-top:1px solid #e2e8f0;padding-top:6px">
+      <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#475569">⚙️ 考场认调 / 五步练习法 / 更多设置</summary>
+      <div class="row" style="margin-top:8px">
+        <select id="keySelect">
+          <option value="C">0 升降 (C大调)</option>
+          <option value="G">1 个 # (G大调)</option>
+          <option value="D">2 个 # (D大调)</option>
+          <option value="A">3 个 # (A大调)</option>
+          <option value="F" selected>1 个 ♭ (F大调)</option>
+          <option value="Bb">2 个 ♭ (Bb大调)</option>
+          <option value="Eb">3 个 ♭ (Eb大调)</option>
+        </select>
+        <button id="btnBlindQuiz" class="exam-btn">🎯 考场盲认闯关</button>
+        <select id="cueMode">
+          <option value="full">考场给音①：A4 + 主和弦 + 起唱音</option>
+          <option value="a4only">考场给音②：仅给标准音 A4=440Hz</option>
+        </select>
+        <button id="btnCadence">🎹 弹定调音</button>
+      </div>
+      <div class="row" id="stepBar">
+        <button data-step="1" class="active">① 定拍</button>
+        <button data-step="2">② 练拍子</button>
+        <button data-step="3">③ 读词</button>
+        <button data-step="4">④ 视唱</button>
+        <button data-step="5">⑤ 合成</button>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="showRuler" checked> 左侧 <strong>DO/mi/sol 标尺</strong></label>
+        <label><input type="checkbox" id="showSolfege" checked> 音符上方标唱名</label>
+        <label><input type="checkbox" id="playRhythmDemo"> 叠播节奏鼓点</label>
+        <input type="file" id="xmlFile" accept=".xml,.musicxml">
+      </div>
+      <div id="decoderBox" class="decoder-box"></div>
+      <div id="stepGuide" class="hint" style="margin-top:6px"></div>
+    </details>
+    <div id="gateError" class="err"></div>
   </div>
 
   <div class="card" style="padding:10px 12px">
@@ -412,8 +414,9 @@ function drawExactRuler() {
       }
 
       const isMobRuler = window.innerWidth <= 720;
-      const xCol = isMobRuler ? (pos % 2 === 0 ? 18 : 48) : (pos % 2 === 0 ? 26 : 62);
-      const pillW = isMobRuler ? 26 : 32;
+      if (!blindQuizActive && (isMobRuler ? !isDo : (!isDo && !isTriad))) continue;
+      const xCol = isMobRuler ? 34 : 46;
+      const pillW = isMobRuler ? 28 : 34;
       const paperLeft = isMobRuler ? 72 : 92;
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.style.pointerEvents = "auto"; g.style.cursor = "pointer";
@@ -421,16 +424,16 @@ function drawExactRuler() {
       const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
       tick.setAttribute("x1", String(xCol + pillW / 2)); tick.setAttribute("x2", String(paperLeft));
       tick.setAttribute("y1", String(y)); tick.setAttribute("y2", String(y));
-      tick.setAttribute("stroke", isDo && showRuler ? "#dc2626" : "#cbd5e1");
+      tick.setAttribute("stroke", isDo && showRuler ? "#dc2626" : "#93c5fd");
       g.appendChild(tick);
 
       const pill = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      pill.setAttribute("x", String(xCol - pillW / 2)); pill.setAttribute("y", String(y - 7.5));
-      pill.setAttribute("width", String(pillW)); pill.setAttribute("height", "15"); pill.setAttribute("rx", "7");
+      pill.setAttribute("x", String(xCol - pillW / 2)); pill.setAttribute("y", String(y - 6));
+      pill.setAttribute("width", String(pillW)); pill.setAttribute("height", "12"); pill.setAttribute("rx", "6");
 
       const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      txt.setAttribute("x", String(xCol)); txt.setAttribute("y", String(y + 3.8));
-      txt.setAttribute("text-anchor", "middle"); txt.setAttribute("font-size", "10");
+      txt.setAttribute("x", String(xCol)); txt.setAttribute("y", String(y + 3.4));
+      txt.setAttribute("text-anchor", "middle"); txt.setAttribute("font-size", "9.5");
 
       if (blindQuizActive) {
         pill.setAttribute("fill", "#f1f5f9"); pill.setAttribute("stroke", "#94a3b8");
@@ -438,10 +441,8 @@ function drawExactRuler() {
         txt.textContent = pos === -2 ? "下1线" : (pos === -1 ? "下1间" : (pos % 2 === 0 ? `${pos/2+1}线` : `${(pos+1)/2}间`));
       } else if (isDo) {
         pill.setAttribute("fill", "#dc2626"); txt.setAttribute("fill", "#fff"); txt.setAttribute("font-weight", "700"); txt.textContent = "DO";
-      } else if (isTriad) {
-        pill.setAttribute("fill", "#2563eb"); txt.setAttribute("fill", "#fff"); txt.setAttribute("font-weight", "600"); txt.textContent = pInfo.solfege;
       } else {
-        pill.setAttribute("fill", "#ffffff"); pill.setAttribute("stroke", "#cbd5e1"); txt.setAttribute("fill", "#64748b"); txt.textContent = pInfo.solfege;
+        pill.setAttribute("fill", "#2563eb"); txt.setAttribute("fill", "#fff"); txt.setAttribute("font-weight", "600"); txt.textContent = pInfo.solfege;
       }
       g.appendChild(pill); g.appendChild(txt);
 
