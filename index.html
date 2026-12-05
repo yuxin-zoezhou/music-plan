@@ -194,7 +194,8 @@
       </div>
       <div class="row">
         <label style="font-size:13.5px;font-weight:600;color:#7c3aed;cursor:pointer"><input type="checkbox" id="rhythmHideSolfege"> 🙈 隐藏唱名</label>
-        <label style="font-size:13.5px;font-weight:600;color:#0f766e;cursor:pointer"><input type="checkbox" id="rhythmPlayPiano" checked> 🎹 钢琴音高</label>
+        <label style="font-size:13.5px;font-weight:600;color:#b45309;cursor:pointer"><input type="checkbox" id="rhythmPlayBeat" checked> 🥁 节拍器/节奏提示</label>
+        <label style="font-size:13.5px;font-weight:600;color:#0f766e;cursor:pointer"><input type="checkbox" id="rhythmPlayPiano" checked> 🎹 带钢琴音高</label>
         <span style="font-size:13px">BPM <input id="rhythmBpm" type="number" value="76" min="40" max="150" style="width:48px;padding:4px 5px;border-radius:6px;border:1px solid #cbd5e1"></span>
         <button id="btnRhythmPlay" class="active" style="margin-left:auto">▶ 开始带练</button>
       </div>
@@ -204,7 +205,8 @@
       <div id="rhythmPaper"></div>
     </div>
     <div class="card" style="background:#f8fafc;border-color:#cbd5e1;font-size:13px;line-height:1.55">
-      <strong>节奏型覆盖：</strong>四分、八分、附点、切分、前八后十六、前十六后八、三连音；<strong>6/8 拍</strong>按<strong>两大拍</strong>（每大拍 = 附点四分 = 3 个八分）打点。
+      <strong>节奏型覆盖：</strong>四分、八分、附点、切分、前八后十六、前十六后八、三连音；<strong>6/8 拍</strong>按<strong>两大拍</strong>（每大拍 = 附点四分 = 3 个八分）打点。<br>
+      <strong>练法提示：</strong>关掉「🎹 带钢琴音高」可先听/打纯节奏或清唱，开启「🥁 节拍器/节奏提示」时预备拍、强弱拍鼓点与每个音符的节奏敲击提示音都会清晰发声！
     </div>
   </div>
 
@@ -1136,7 +1138,7 @@ const SCALE_ITEMS = [
   { id: "s2", name: "2♯ · D 大调", loc: "do = 下加1间 / 第4线 · 起唱:下1间do", count: 2, type: "sharp", doSteps: [-1, 6], startStep: -1, startLbl: "起do", last: 1, file: "./audio_pack/02_2sharp_D.mp3" },
   { id: "s3", name: "3♯ · A 大调", loc: "do = 第2间 / 上加1线 · 起唱:下1线mi", count: 3, type: "sharp", doSteps: [3, 10], startStep: -2, startLbl: "起mi", last: 2, file: "./audio_pack/03_3sharp_A.mp3" },
   { id: "s4", name: "4♯ · E 大调", loc: "do = 第1线 / 第4间 · 起唱:第1线do", count: 4, type: "sharp", doSteps: [0, 7], startStep: 0, startLbl: "起do", last: 3, file: "./audio_pack/04_4sharp_E.mp3" },
-  { id: "s5", name: "5♯ · B 大调", loc: "do = 下加2间 / 第3线 · 起唱:下1间re", count: 5, type: "sharp", doSteps: [-3, 4], startStep: -1, startLbl: "起re", last: 4, file: "./audio_pack/05_5sharp_B.mp3" },
+  { id: "s5", name: "5♯ · B 大调", loc: "do = 下加2间 / 第3线 · 起唱:下1线re", count: 5, type: "sharp", doSteps: [-3, 4], startStep: -2, startLbl: "起re", last: 4, file: "./audio_pack/05_5sharp_B.mp3" },
   { id: "s6", name: "6♯ · F♯ 大调", loc: "do = 第1间 / 第5线 · 起唱:第1间do", count: 6, type: "sharp", doSteps: [1, 8], startStep: 1, startLbl: "起do", last: 5, file: "./audio_pack/06_6sharp_Fsharp.mp3" },
   { id: "s7", name: "7♯ · C♯ 大调", loc: "do = 下加1线 / 第3间 · 起唱:下1线do", count: 7, type: "sharp", doSteps: [-2, 5], startStep: -2, startLbl: "起do", last: 6, file: "./audio_pack/07_7sharp_Csharp.mp3" },
   { id: "f1", sec: "♭ 降号调（倒数第2个♭ = do）", name: "1♭ · F 大调", loc: "do = 第1间 / 第5线 · 起唱:第1间do", count: 1, type: "flat", doSteps: [1, 8], startStep: 1, startLbl: "起do", penult: -1, file: "./audio_pack/08_1flat_F.mp3" },
@@ -1491,12 +1493,25 @@ function playRhythmWoodblock(isDownbeat, when) {
   if (!rhythmState.gain) return;
   const t = Math.max(actx.currentTime, when);
   const osc = actx.createOscillator(), g = actx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(isDownbeat ? 1080 : 760, t);
-  osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 620 : 440, t + 0.045);
-  g.gain.setValueAtTime(isDownbeat ? 0.36 : 0.22, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-  osc.connect(g); g.connect(rhythmState.gain); osc.start(t); osc.stop(t + 0.06);
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(isDownbeat ? 1120 : 780, t);
+  osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 640 : 450, t + 0.048);
+  g.gain.setValueAtTime(isDownbeat ? 0.52 : 0.34, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+  osc.connect(g); g.connect(rhythmState.gain); osc.start(t); osc.stop(t + 0.065);
+  rhythmState.oscs.push(osc);
+}
+
+function playRhythmNoteCue(when, prominent = true) {
+  if (!rhythmState.gain) return;
+  const t = Math.max(actx.currentTime, when);
+  const osc = actx.createOscillator(), g = actx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(1680, t);
+  osc.frequency.exponentialRampToValueAtTime(980, t + 0.032);
+  g.gain.setValueAtTime(prominent ? 0.48 : 0.22, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+  osc.connect(g); g.connect(rhythmState.gain); osc.start(t); osc.stop(t + 0.048);
   rhythmState.oscs.push(osc);
 }
 
@@ -1521,13 +1536,14 @@ document.getElementById("btnRhythmPlay").onclick = () => {
   const bpm = parseFloat(document.getElementById("rhythmBpm").value || (meter === "6/8" ? "66" : "76"));
   const secPerMain = 60 / bpm;
   const secPerQuarter = secPerMain / quartersPerMain;
+  const withBeat = document.getElementById("rhythmPlayBeat").checked;
   const withPiano = document.getElementById("rhythmPlayPiano").checked;
   const t0 = actx.currentTime + 0.15;
 
-  // 1-bar count-in
+  // 1-bar count-in (always plays woodblock when beat or piano is enabled)
   for (let b = 0; b < mainBeats; b++) {
     const bt = t0 + b * secPerMain;
-    playRhythmWoodblock(b === 0, bt);
+    if (withBeat || withPiano) playRhythmWoodblock(b === 0, bt);
     rhythmState.timers.push(setTimeout(() => {
       if (!rhythmState.playing) return;
       document.querySelectorAll("#rhythmBeatLamps .lamp").forEach((el, i) => {
@@ -1542,7 +1558,7 @@ document.getElementById("btnRhythmPlay").onclick = () => {
   rhythmState.bars.forEach((barNotes, bi) => {
     for (let b = 0; b < mainBeats; b++) {
       const bt = curT + b * secPerMain;
-      playRhythmWoodblock(b === 0, bt);
+      if (withBeat) playRhythmWoodblock(b === 0, bt);
       rhythmState.timers.push(setTimeout(() => {
         if (!rhythmState.playing) return;
         document.querySelectorAll("#rhythmBeatLamps .lamp").forEach((el, i) => {
@@ -1555,12 +1571,14 @@ document.getElementById("btnRhythmPlay").onclick = () => {
       const idx = globalIdx++;
       const nt = curT + offQ * secPerQuarter;
       const dur = Math.max(0.08, n.beats * secPerQuarter * 0.9);
-      if (withPiano && !n.tieStop) playRhythmTone(n.midi, dur, nt, 0.42);
+      if (withPiano && !n.tieStop) playRhythmTone(n.midi, dur, nt, 0.44);
+      if (withBeat && !n.tieStop) playRhythmNoteCue(nt, !withPiano);
       rhythmState.timers.push(setTimeout(() => {
         if (!rhythmState.playing) return;
         highlightRhythmNote(idx);
         const solText = document.getElementById("rhythmHideSolfege").checked ? "（盲唱模式）" : ` · ${n.solfege}`;
-        document.getElementById("rhythmStatus").textContent = `第 ${bi + 1}/8 小节${solText}`;
+        const modeTag = !withPiano ? (withBeat ? " · 🥁纯节奏" : " · 静音默读") : "";
+        document.getElementById("rhythmStatus").textContent = `第 ${bi + 1}/8 小节${solText}${modeTag}`;
       }, Math.max(0, (nt - actx.currentTime) * 1000)));
       offQ += n.beats;
     });
