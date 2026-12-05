@@ -43,13 +43,14 @@
   .tab-bar { display: flex; gap: 8px; margin-bottom: 10px; }
   .tab-bar button { flex: 1; padding: 9px 10px; font-weight: 700; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; }
   .tab-bar button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
-  .scale-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; }
+  .scale-row { display: flex; flex-direction: column; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
   .scale-row.playing { border-color: #1f6feb; background: #eff6ff; box-shadow: 0 0 0 2px rgba(31,111,235,0.18); }
-  .scale-meta { min-width: 120px; flex-shrink: 0; }
-  .scale-name { font-size: 14.5px; font-weight: 800; color: #0f172a; }
-  .scale-do { font-size: 12px; font-weight: 700; color: #e11d48; margin-top: 2px; }
-  .scale-staff { flex: 1; min-width: 0; overflow: hidden; }
-  .scale-staff svg { width: 100%; max-width: 240px; height: auto; display: block; }
+  .scale-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .scale-meta { flex: 1; min-width: 0; }
+  .scale-name { font-size: 16px; font-weight: 800; color: #0f172a; }
+  .scale-do { font-size: 13px; font-weight: 700; color: #e11d48; margin-top: 2px; }
+  .scale-staff { width: 100%; overflow: hidden; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 6px; box-sizing: border-box; }
+  .scale-staff svg { width: 100%; height: auto; display: block; }
   .scale-play { flex-shrink: 0; padding: 6px 11px; font-size: 13px; font-weight: 700; border-radius: 8px; background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
   .scale-play.active { background: #1f6feb; color: #fff; border-color: #1f6feb; }
 </style>
@@ -1159,9 +1160,11 @@ function renderScaleCardList() {
       html += `<div style="font-size:14px;font-weight:800;color:#1e293b;margin:${idx ? "12px" : "2px"} 0 6px;padding-bottom:4px;border-bottom:1px solid #e2e8f0">${item.sec}</div>`;
     }
     html += `<div class="scale-row" data-idx="${idx}">
-      <div class="scale-meta"><div class="scale-name">${item.name}</div><div class="scale-do">${item.loc}</div></div>
+      <div class="scale-top">
+        <div class="scale-meta"><div class="scale-name">${item.name}</div><div class="scale-do">${item.loc}</div></div>
+        <button class="scale-play" data-idx="${idx}">▶ 播放</button>
+      </div>
       <div class="scale-staff">${makeCardStaffSvg(item)}</div>
-      <button class="scale-play" data-idx="${idx}">▶ 播放</button>
     </div>`;
   });
   host.innerHTML = html;
