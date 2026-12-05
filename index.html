@@ -40,11 +40,27 @@
   .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; background: #eef2ff; color: #3730a3; }
   .err { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 8px; display: none; margin-top: 8px; }
   .hint { font-size: 13px; color: #57606a; line-height: 1.5; }
+  .tab-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tab-bar button { flex: 1; padding: 9px 10px; font-weight: 700; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; }
+  .tab-bar button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .scale-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; }
+  .scale-row.playing { border-color: #1f6feb; background: #eff6ff; box-shadow: 0 0 0 2px rgba(31,111,235,0.18); }
+  .scale-meta { min-width: 120px; flex-shrink: 0; }
+  .scale-name { font-size: 14.5px; font-weight: 800; color: #0f172a; }
+  .scale-do { font-size: 12px; font-weight: 700; color: #e11d48; margin-top: 2px; }
+  .scale-staff { flex: 1; min-width: 0; overflow: hidden; }
+  .scale-staff svg { width: 100%; max-width: 240px; height: auto; display: block; }
+  .scale-play { flex-shrink: 0; padding: 6px 11px; font-size: 13px; font-weight: 700; border-radius: 8px; background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+  .scale-play.active { background: #1f6feb; color: #fff; border-color: #1f6feb; }
 </style>
 </head>
 <body>
-  <h2 style="margin:2px 0 10px;font-size:20px">🎼 女高音 (Soprano) 升团视唱 & 考场认调五步台 <span style="font-size:12px;color:#64748b;font-weight:400">全谱一页直排 · 零错音校验</span></h2>
-
+  <h2 style="margin:2px 0 8px;font-size:20px">🎼 女高音 (Soprano) 升团视唱 & 每日音阶卡 <span style="font-size:12px;color:#64748b;font-weight:400">全谱一页直排 · 零错音校验</span></h2>
+  <div class="tab-bar">
+    <button id="tabChoir" class="active">🎼 合唱练歌台</button>
+    <button id="tabScales">🎧 每日音阶卡 (15调+节奏)</button>
+  </div>
+  <div id="choirView">
   <div class="sticky-bar">
     <div class="row">
       <select id="songSelect" style="font-weight:600;border-color:#1f6feb;color:#1d4ed8;flex:1;min-width:210px">
@@ -116,6 +132,24 @@
     <div id="scoreBoard">
       <div id="paper"></div>
       <svg id="rulerOverlay"></svg>
+    </div>
+  </div>
+  </div><!-- end choirView -->
+
+  <div id="scaleView" style="display:none">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <span style="font-weight:800;font-size:15px">🎧 每日 15 调音阶 & 节奏音频</span>
+        <span style="display:inline-flex;gap:8px;flex-wrap:wrap">
+          <button id="btnPlayAllScales" class="active">▶ 整页连播 (15调)</button>
+          <button id="btnPlayRhythm5" style="background:#fef3c7;border-color:#fcd34d;color:#92400e;font-weight:700">🥁 5大节奏型</button>
+        </span>
+      </div>
+      <div id="scaleStatus" class="hint" style="margin-top:4px">点击任意调旁的「▶ 播放」单练，或点「▶ 整页连播」从 C 大调顺着听到 7♭。</div>
+    </div>
+    <div class="card" id="scaleListCard"></div>
+    <div class="card" style="background:#fff1f2;border-color:#fda4af;font-size:13px;line-height:1.55">
+      <strong>1-3-5 三和弦铁律：</strong>只要 do 在<strong>线</strong>上，do-mi-sol 全在相邻三条<strong>线</strong>；do 在<strong>间</strong>里，全在相邻三个<strong>间</strong>！
     </div>
   </div>
 
@@ -1023,6 +1057,163 @@ async function startMic() {
   } catch { document.getElementById("pitchText").textContent = "🎤 需授权麦克风"; }
 }
 
+// ---- Daily 15-Key Scale Card + Audio Player ----
+const SCALE_ITEMS = [
+  { id: "c0", sec: "♮ 无升降号", name: "0 升降 · C 大调", loc: "do = 下加1线 / 第3间", count: 0, type: "c", doSteps: [-2, 5], file: "./audio_pack/00_C_major.mp3" },
+  { id: "s1", sec: "♯ 升号调（最后♯往上半格 = do）", name: "1♯ · G 大调", loc: "do = 第2线 / 上加1间", count: 1, type: "sharp", doSteps: [2, 9], last: 0, file: "./audio_pack/01_1sharp_G.mp3" },
+  { id: "s2", name: "2♯ · D 大调", loc: "do = 下加1间 / 第4线", count: 2, type: "sharp", doSteps: [-1, 6], last: 1, file: "./audio_pack/02_2sharp_D.mp3" },
+  { id: "s3", name: "3♯ · A 大调", loc: "do = 第2间 / 上加1线", count: 3, type: "sharp", doSteps: [3, 10], last: 2, file: "./audio_pack/03_3sharp_A.mp3" },
+  { id: "s4", name: "4♯ · E 大调", loc: "do = 第1线 / 第4间", count: 4, type: "sharp", doSteps: [0, 7], last: 3, file: "./audio_pack/04_4sharp_E.mp3" },
+  { id: "s5", name: "5♯ · B 大调", loc: "do = 下加2间 / 第3线", count: 5, type: "sharp", doSteps: [-3, 4], last: 4, file: "./audio_pack/05_5sharp_B.mp3" },
+  { id: "s6", name: "6♯ · F♯ 大调", loc: "do = 第1间 / 第5线", count: 6, type: "sharp", doSteps: [1, 8], last: 5, file: "./audio_pack/06_6sharp_Fsharp.mp3" },
+  { id: "s7", name: "7♯ · C♯ 大调", loc: "do = 下加1线 / 第3间", count: 7, type: "sharp", doSteps: [-2, 5], last: 6, file: "./audio_pack/07_7sharp_Csharp.mp3" },
+  { id: "f1", sec: "♭ 降号调（倒数第2个♭ = do）", name: "1♭ · F 大调", loc: "do = 第1间 / 第5线", count: 1, type: "flat", doSteps: [1, 8], penult: -1, file: "./audio_pack/08_1flat_F.mp3" },
+  { id: "f2", name: "2♭ · B♭ 大调", loc: "do = 下加2间 / 第3线", count: 2, type: "flat", doSteps: [-3, 4], penult: 0, file: "./audio_pack/09_2flat_Bb.mp3" },
+  { id: "f3", name: "3♭ · E♭ 大调", loc: "do = 第1线 / 第4间", count: 3, type: "flat", doSteps: [0, 7], penult: 1, file: "./audio_pack/10_3flat_Eb.mp3" },
+  { id: "f4", name: "4♭ · A♭ 大调", loc: "do = 第2间 / 上加1线", count: 4, type: "flat", doSteps: [3, 10], penult: 2, file: "./audio_pack/11_4flat_Ab.mp3" },
+  { id: "f5", name: "5♭ · D♭ 大调", loc: "do = 下加1间 / 第4线", count: 5, type: "flat", doSteps: [-1, 6], penult: 3, file: "./audio_pack/12_5flat_Db.mp3" },
+  { id: "f6", name: "6♭ · G♭ 大调", loc: "do = 第2线 / 上加1间", count: 6, type: "flat", doSteps: [2, 9], penult: 4, file: "./audio_pack/13_6flat_Gb.mp3" },
+  { id: "f7", name: "7♭ · C♭ 大调", loc: "do = 下加1线 / 第3间", count: 7, type: "flat", doSteps: [-2, 5], penult: 5, file: "./audio_pack/14_7flat_Cb.mp3" },
+];
+
+const SHARP_POS_CARD = [8, 5, 9, 6, 3, 7, 4];
+const FLAT_POS_CARD = [4, 7, 3, 6, 2, 5, 1];
+
+function makeCardStaffSvg(item) {
+  const w = 240, h = 78, y0 = 53, st = 3.9;
+  const yOf = s => y0 - s * st;
+  let svg = `<svg viewBox="0 0 ${w} ${h}">`;
+  for (let i = 0; i < 5; i++) {
+    const y = yOf(i * 2);
+    svg += `<line x1="4" y1="${y}" x2="236" y2="${y}" stroke="#475569" stroke-width="1.15"/>`;
+  }
+  svg += `<text x="6" y="${y0 - 1}" font-size="34" fill="#0f172a" font-family="serif">𝄞</text>`;
+  const positions = item.type === "sharp" ? SHARP_POS_CARD : FLAT_POS_CARD;
+  for (let i = 0; i < item.count; i++) {
+    const x = 36 + i * 16, y = yOf(positions[i]);
+    const hl = item.type === "sharp" ? (i === item.last) : (item.count === 1 ? i === 0 : i === item.penult);
+    const col = hl ? (item.type === "sharp" ? "#d97706" : "#0284c7") : "#64748b";
+    svg += `<text x="${x}" y="${y + 5.5}" font-size="19" font-weight="bold" fill="${col}" font-family="serif">${item.type === "sharp" ? "♯" : "♭"}</text>`;
+  }
+  item.doSteps.forEach((ds, idx) => {
+    const nx = 176 + idx * 28, ny = yOf(ds);
+    if (ds <= -2) svg += `<line x1="${nx - 10}" y1="${yOf(-2)}" x2="${nx + 10}" y2="${yOf(-2)}" stroke="#334155" stroke-width="1.2"/>`;
+    if (ds >= 10) svg += `<line x1="${nx - 10}" y1="${yOf(10)}" x2="${nx + 10}" y2="${yOf(10)}" stroke="#334155" stroke-width="1.2"/>`;
+    svg += `<ellipse cx="${nx}" cy="${ny}" rx="6.2" ry="4.2" transform="rotate(-15 ${nx} ${ny})" fill="#e11d48" stroke="#881337" stroke-width="1"/>`;
+    svg += `<text x="${nx - 5.5}" y="${ny - 6.5}" font-size="9" font-weight="800" fill="#be123c">do</text>`;
+  });
+  return svg + "</svg>";
+}
+
+let scaleAudio = new Audio();
+let scalePlayAll = false;
+let currentScaleIdx = -1;
+
+function stopScaleAudio() {
+  scalePlayAll = false;
+  currentScaleIdx = -1;
+  try { scaleAudio.pause(); scaleAudio.currentTime = 0; } catch {}
+  document.getElementById("btnPlayAllScales").textContent = "▶ 整页连播 (15调)";
+  document.getElementById("btnPlayRhythm5").textContent = "🥁 5大节奏型";
+  document.querySelectorAll(".scale-row").forEach(el => el.classList.remove("playing"));
+  document.querySelectorAll(".scale-play").forEach(el => { el.classList.remove("active"); el.textContent = "▶ 播放"; });
+}
+
+function playScaleAt(idx, autoChain) {
+  if (idx < 0 || idx >= SCALE_ITEMS.length) {
+    stopScaleAudio();
+    document.getElementById("scaleStatus").textContent = "整页 15 调连播完成！";
+    return;
+  }
+  const item = SCALE_ITEMS[idx];
+  currentScaleIdx = idx;
+  scalePlayAll = autoChain;
+  document.querySelectorAll(".scale-row").forEach((el, i) => el.classList.toggle("playing", i === idx));
+  document.querySelectorAll(".scale-play").forEach((el, i) => {
+    el.classList.toggle("active", i === idx);
+    el.textContent = i === idx ? "⏹ 停止" : "▶ 播放";
+  });
+  document.getElementById("btnPlayAllScales").textContent = autoChain ? "⏹ 停止连播" : "▶ 整页连播 (15调)";
+  document.getElementById("scaleStatus").textContent = `正在播放：${item.name}（${item.loc}）`;
+  scaleAudio.src = item.file;
+  scaleAudio.onended = () => {
+    if (scalePlayAll) playScaleAt(idx + 1, true);
+    else stopScaleAudio();
+  };
+  scaleAudio.play().catch(() => {
+    document.getElementById("scaleStatus").textContent = "请点击播放键解锁手机音频";
+  });
+}
+
+function renderScaleCardList() {
+  const host = document.getElementById("scaleListCard");
+  let html = "";
+  SCALE_ITEMS.forEach((item, idx) => {
+    if (item.sec) {
+      html += `<div style="font-size:14px;font-weight:800;color:#1e293b;margin:${idx ? "12px" : "2px"} 0 6px;padding-bottom:4px;border-bottom:1px solid #e2e8f0">${item.sec}</div>`;
+    }
+    html += `<div class="scale-row" data-idx="${idx}">
+      <div class="scale-meta"><div class="scale-name">${item.name}</div><div class="scale-do">${item.loc}</div></div>
+      <div class="scale-staff">${makeCardStaffSvg(item)}</div>
+      <button class="scale-play" data-idx="${idx}">▶ 播放</button>
+    </div>`;
+  });
+  host.innerHTML = html;
+  host.querySelectorAll(".scale-play").forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.dataset.idx, 10);
+      if (currentScaleIdx === idx && !scaleAudio.paused) {
+        stopScaleAudio();
+        document.getElementById("scaleStatus").textContent = "已停止";
+      } else {
+        playScaleAt(idx, false);
+      }
+    };
+  });
+}
+
+document.getElementById("btnPlayAllScales").onclick = () => {
+  if (scalePlayAll) {
+    stopScaleAudio();
+    document.getElementById("scaleStatus").textContent = "已停止连播";
+  } else {
+    playScaleAt(0, true);
+  }
+};
+
+document.getElementById("btnPlayRhythm5").onclick = () => {
+  if (currentScaleIdx === 999 && !scaleAudio.paused) {
+    stopScaleAudio();
+    document.getElementById("scaleStatus").textContent = "已停止节奏型";
+    return;
+  }
+  stopScaleAudio();
+  currentScaleIdx = 999;
+  document.getElementById("btnPlayRhythm5").textContent = "⏹ 停止节奏";
+  document.getElementById("scaleStatus").textContent = "正在播放：早通勤 5 大基础节奏型示范";
+  scaleAudio.src = "./audio_pack/15_morning_rhythm_5patterns.mp3";
+  scaleAudio.onended = () => stopScaleAudio();
+  scaleAudio.play().catch(() => {});
+};
+
+document.getElementById("tabChoir").onclick = () => {
+  stopScaleAudio();
+  document.getElementById("tabChoir").classList.add("active");
+  document.getElementById("tabScales").classList.remove("active");
+  document.getElementById("choirView").style.display = "block";
+  document.getElementById("scaleView").style.display = "none";
+  if (bars.length) renderScore(-1);
+};
+
+document.getElementById("tabScales").onclick = () => {
+  stopPlayback();
+  document.getElementById("tabScales").classList.add("active");
+  document.getElementById("tabChoir").classList.remove("active");
+  document.getElementById("choirView").style.display = "none";
+  document.getElementById("scaleView").style.display = "block";
+};
+
+renderScaleCardList();
 loadBuiltInViva();
 </script>
 </body>
