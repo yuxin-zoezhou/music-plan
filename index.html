@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Soprano 升团视唱 & 考场认调五步台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>🎼</text></svg>">
 <script src="./abcjs-basic-min.js"></script>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; max-width: 1060px; margin: 14px auto; padding: 0 12px 48px; background: #faf9f6; color: #1f2328; }
@@ -30,11 +31,14 @@
     .sticky-bar { position: static; padding: 8px 10px; margin-bottom: 8px; }
     button, select, input[type=file] { padding: 7px 9px; font-size: 13px; max-width: 100%; }
     #songSelect { width: 100%; }
-    #paper { min-width: 0; margin-left: 60px; overflow: hidden; }
-    #paper svg { width: 100% !important; height: auto !important; max-width: 100%; display: block; }
+    #paper { min-width: 0; margin-left: 38px; overflow: hidden; }
+    #paper svg, #rhythmPaper svg { width: 100% !important; height: auto !important; max-width: 100%; display: block; }
+    .tab-bar { gap: 5px; }
+    .tab-bar button { padding: 8px 4px; font-size: 12.5px; }
     .lamp { width: 22px; height: 22px; font-size: 11px; }
   }
   .abcjs-highlight path, .abcjs-highlight rect { fill: #2563eb !important; stroke: #2563eb !important; }
+  #rhythmPaper svg { width: 100%; height: auto; display: block; }
   #btnTapPad { width: 100%; padding: 14px; font-size: 17px; font-weight: 700; background: #eef2ff; border: 2px solid #6366f1; color: #312e81; border-radius: 10px; display: none; margin-top: 8px; user-select: none; }
   #btnTapPad:active { background: #6366f1; color: #fff; }
   .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; background: #eef2ff; color: #3730a3; }
@@ -59,7 +63,8 @@
   <h2 style="margin:2px 0 8px;font-size:20px">🎼 女高音 (Soprano) 升团视唱 & 每日音阶卡 <span style="font-size:12px;color:#64748b;font-weight:400">全谱一页直排 · 零错音校验</span></h2>
   <div class="tab-bar">
     <button id="tabChoir" class="active">🎼 合唱练歌台</button>
-    <button id="tabScales">🎧 每日音阶卡 (15调+节奏)</button>
+    <button id="tabScales">🎧 每日音阶卡</button>
+    <button id="tabRhythm">🎲 全拍号节奏谱</button>
   </div>
   <div id="choirView">
   <div class="sticky-bar">
@@ -140,17 +145,66 @@
   <div id="scaleView" style="display:none">
     <div class="card">
       <div class="row" style="justify-content:space-between">
-        <span style="font-weight:800;font-size:15px">🎧 每日 15 调音阶 & 节奏音频</span>
-        <span style="display:inline-flex;gap:8px;flex-wrap:wrap">
-          <button id="btnPlayAllScales" class="active">▶ 整页连播 (15调)</button>
-          <button id="btnPlayRhythm5" style="background:#fef3c7;border-color:#fcd34d;color:#92400e;font-weight:700">🥁 5大节奏型</button>
-        </span>
+        <span style="font-weight:800;font-size:15px">🎧 每日 15 调音阶卡</span>
+        <button id="btnPlayAllScales" class="active">▶ 整页连播 (15调)</button>
       </div>
       <div id="scaleStatus" class="hint" style="margin-top:4px">点击任意调旁的「▶ 播放」单练，或点「▶ 整页连播」从 C 大调顺着听到 7♭。</div>
     </div>
     <div class="card" id="scaleListCard"></div>
     <div class="card" style="background:#fff1f2;border-color:#fda4af;font-size:13px;line-height:1.55">
       <strong>1-3-5 三和弦铁律：</strong>只要 do 在<strong>线</strong>上，do-mi-sol 全在相邻三条<strong>线</strong>；do 在<strong>间</strong>里，全在相邻三个<strong>间</strong>！
+    </div>
+  </div>
+
+  <div id="rhythmView" style="display:none">
+    <div class="sticky-bar">
+      <div class="row">
+        <select id="rhythmMeter" style="font-weight:600;border-color:#1f6feb;color:#1d4ed8">
+          <option value="random" selected>🎲 随机拍号</option>
+          <option value="4/4">4/4 拍（四拍子）</option>
+          <option value="3/4">3/4 拍（三拍子）</option>
+          <option value="2/4">2/4 拍（二拍子）</option>
+          <option value="6/8">6/8 拍（两大拍）</option>
+        </select>
+        <select id="rhythmKey" style="font-weight:600">
+          <option value="random" selected>🎲 随机 15 调</option>
+          <option value="C">0 · C 大调</option>
+          <option value="G">1♯ · G 大调</option>
+          <option value="D">2♯ · D 大调</option>
+          <option value="A">3♯ · A 大调</option>
+          <option value="E">4♯ · E 大调</option>
+          <option value="B">5♯ · B 大调</option>
+          <option value="F#">6♯ · F♯ 大调</option>
+          <option value="C#">7♯ · C♯ 大调</option>
+          <option value="F">1♭ · F 大调</option>
+          <option value="Bb">2♭ · B♭ 大调</option>
+          <option value="Eb">3♭ · E♭ 大调</option>
+          <option value="Ab">4♭ · A♭ 大调</option>
+          <option value="Db">5♭ · D♭ 大调</option>
+          <option value="Gb">6♭ · G♭ 大调</option>
+          <option value="Cb">7♭ · C♭ 大调</option>
+        </select>
+        <button id="btnRhythmGen">🎲 换一题</button>
+        <div class="beat-lamps" id="rhythmBeatLamps">
+          <span class="lamp" data-b="0">1</span>
+          <span class="lamp" data-b="1">2</span>
+          <span class="lamp" data-b="2">3</span>
+          <span class="lamp" data-b="3">4</span>
+        </div>
+      </div>
+      <div class="row">
+        <label style="font-size:13.5px;font-weight:600;color:#7c3aed;cursor:pointer"><input type="checkbox" id="rhythmHideSolfege"> 🙈 隐藏唱名</label>
+        <label style="font-size:13.5px;font-weight:600;color:#0f766e;cursor:pointer"><input type="checkbox" id="rhythmPlayPiano" checked> 🎹 钢琴音高</label>
+        <span style="font-size:13px">BPM <input id="rhythmBpm" type="number" value="76" min="40" max="150" style="width:48px;padding:4px 5px;border-radius:6px;border:1px solid #cbd5e1"></span>
+        <button id="btnRhythmPlay" class="active" style="margin-left:auto">▶ 开始带练</button>
+      </div>
+      <div id="rhythmStatus" class="hint" style="margin-top:4px">就绪 · 随机生成 8 小节全拍号节奏五线谱，点击任意音符可试听标准音高</div>
+    </div>
+    <div class="card" style="padding:10px 12px">
+      <div id="rhythmPaper"></div>
+    </div>
+    <div class="card" style="background:#f8fafc;border-color:#cbd5e1;font-size:13px;line-height:1.55">
+      <strong>节奏型覆盖：</strong>四分、八分、附点、切分、前八后十六、前十六后八、三连音；<strong>6/8 拍</strong>按<strong>两大拍</strong>（每大拍 = 附点四分 = 3 个八分）打点。
     </div>
   </div>
 
@@ -177,8 +231,16 @@ const KEYS = {
   "Bb": { doPos: 4,  alters: [0,0,-1,0,0,0,-1],
           examSteps: "① 看到 <b>2 个以上 ♭ 号</b> 考场最省脑：直接盯 <b>倒数第二个 ♭ 号（左边那个，挂在第3线）</b>，它圆肚子包住的 <b>第3线直接就是 do</b>！<br>② 线间对齐：<b>第3线 do · 第4线 mi · 第5线 sol</b>（上面第3、4、5三条线就是哆咪嗦！）。" },
   "Eb": { doPos: 0,  alters: [0,0,-1,0,0,-1,-1],
-          examSteps: "① 看到 <b>3 个 ♭ 号</b>：直接盯从右往左 <b>倒数第二个 ♭ 号（中间那个，挂在第4间）</b>，第4间是高音 do，低八度 <b>第1线直接就是 do</b>！<br>② 线间对齐：<b>第1线 do · 第2线 mi · 第3线 sol</b>（底下第1、2、3三条线就是哆咪嗦！）。" }
+          examSteps: "① 看到 <b>3 个 ♭ 号</b>：直接盯从右往左 <b>倒数第二个 ♭ 号（中间那个，挂在第4间）</b>，第4间是高音 do，低八度 <b>第1线直接就是 do</b>！<br>② 线间对齐：<b>第1线 do · 第2线 mi · 第3线 sol</b>（底下第1、2、3三条线就是哆咪嗦！）。" },
+  "B":  { doPos: 4,  alters: [1,1,0,1,1,1,0], examSteps: "5 个 #：最后 # 往上半格 → 第3线 do。" },
+  "F#": { doPos: 1,  alters: [1,1,1,1,1,1,0], examSteps: "6 个 #：最后 # 往上半格 → 第1间 do。" },
+  "C#": { doPos: -2, alters: [1,1,1,1,1,1,1], examSteps: "7 个 #：最后 # 往上半格 → 下加一线 do。" },
+  "Ab": { doPos: 3,  alters: [0,-1,-1,0,0,-1,-1], examSteps: "4 个 ♭：倒数第二个 ♭ → 第2间 do。" },
+  "Db": { doPos: -1, alters: [0,-1,-1,0,-1,-1,-1], examSteps: "5 个 ♭：倒数第二个 ♭ → 下加一间 do。" },
+  "Gb": { doPos: 2,  alters: [-1,-1,-1,0,-1,-1,-1], examSteps: "6 个 ♭：倒数第二个 ♭ → 第2线 do。" },
+  "Cb": { doPos: -2, alters: [-1,-1,-1,-1,-1,-1,-1], examSteps: "7 个 ♭：倒数第二个 ♭ → 下加一线 do。" }
 };
+const ALL_15_KEYS = ["C","G","D","A","E","B","F#","C#","F","Bb","Eb","Ab","Db","Gb","Cb"];
 
 function posToPitch(pos, keyName, explicitAlter = null) {
   const absStep = 30 + pos; // pos 0 = E4 (4*7+2 = 30)
@@ -403,15 +465,23 @@ function formatPercBarAbc(barNo) {
   return toks.join(" ");
 }
 
+function getBarsPerLine() {
+  const songVal = document.getElementById("songSelect").value;
+  if (window.innerWidth <= 720) return songVal === "hfig" ? 1 : 2;
+  return songVal === "hfig" ? 2 : 4;
+}
+
 function buildAbcString() {
   const showSol = document.getElementById("showSolfege").checked && !blindQuizActive;
   const hasPerc = !!(currentPerc && Object.keys(currentPerc).length > 0 && !blindQuizActive);
   const initKey = barKeys[0] || currentKey;
+  const songVal = document.getElementById("songSelect").value;
   let lines = [
     `X:1`,
     `%%barnumbers 1`,
     `%%staffsep ${hasPerc ? 42 : 54}`,
     `%%sysstaffsep 26`,
+    ...(songVal === "hfig" ? [`%%vocalfont sans-serif 11`, `%%annotationfont sans-serif 10`, `%%stretchlast 1`] : []),
     `M:4/4`,
     `L:1/8`,
     hasPerc ? `%%staves {S P}` : `%%staves S`,
@@ -419,9 +489,8 @@ function buildAbcString() {
     ...(hasPerc ? [`V:P clef=perc stafflines=2 name="拍/跺" snm="拍/跺"`] : []),
     `K:${initKey}`
   ];
-  const barsPerLine = window.innerWidth <= 720 ? 2 : 4;
+  const barsPerLine = getBarsPerLine();
   const totalRows = Math.ceil(bars.length / barsPerLine);
-  const songVal = document.getElementById("songSelect").value;
   for (let row = 0; row < totalRows; row++) {
     const startIdx = row * barsPerLine;
     const slice = bars.slice(startIdx, startIdx + barsPerLine);
@@ -509,11 +578,12 @@ function renderScore(activeIdx = -1) {
   const abc = buildAbcString();
   const flat = getFlatNotes();
   const isMob = window.innerWidth <= 720;
+  const songVal = document.getElementById("songSelect").value;
   visualObj = ABCJS.renderAbc("paper", abc, {
     responsive: "resize",
-    staffwidth: isMob ? 400 : 840,
+    staffwidth: isMob ? (songVal === "hfig" ? 345 : 380) : 840,
     paddingleft: isMob ? 4 : 10,
-    paddingright: isMob ? 12 : 16,
+    paddingright: isMob ? 10 : 16,
     paddingtop: 16,
     paddingbottom: 18,
     add_classes: true,
@@ -564,7 +634,7 @@ function drawExactRuler() {
   if (!showRuler && !blindQuizActive) return;
 
   const staffGroups = paperSvg.querySelectorAll(".abcjs-staff");
-  const barsPerLine = window.innerWidth <= 720 ? 2 : 4;
+  const barsPerLine = getBarsPerLine();
   let melodyRowIdx = 0;
   staffGroups.forEach((sg) => {
     const paths = Array.from(sg.querySelectorAll("path"));
@@ -587,7 +657,7 @@ function drawExactRuler() {
       const isMobRuler = window.innerWidth <= 720;
       if (showRuler && (isDo || isTriad)) {
         const guide = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        guide.setAttribute("x1", isMobRuler ? "54" : "84"); guide.setAttribute("x2", String(boardW - 10));
+        guide.setAttribute("x1", isMobRuler ? "34" : "84"); guide.setAttribute("x2", String(boardW - 10));
         guide.setAttribute("y1", String(y)); guide.setAttribute("y2", String(y));
         guide.setAttribute("stroke", isDo ? "rgba(220,38,38,0.28)" : "rgba(37,99,235,0.16)");
         guide.setAttribute("stroke-width", isDo ? "1.9" : "1.2");
@@ -596,9 +666,10 @@ function drawExactRuler() {
       }
 
       if (!blindQuizActive && (isMobRuler ? !isDo : (!isDo && !isTriad))) continue;
-      const xCol = isMobRuler ? 28 : 46;
-      const pillW = isMobRuler ? 26 : 34;
-      const paperLeft = isMobRuler ? 60 : 92;
+      const xCol = isMobRuler ? 16 : 46;
+      const pillW = isMobRuler ? 22 : 34;
+      const pillH = isMobRuler ? 11 : 12;
+      const paperLeft = isMobRuler ? 38 : 92;
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.style.pointerEvents = "auto"; g.style.cursor = "pointer";
 
@@ -609,12 +680,12 @@ function drawExactRuler() {
       g.appendChild(tick);
 
       const pill = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      pill.setAttribute("x", String(xCol - pillW / 2)); pill.setAttribute("y", String(y - 6));
-      pill.setAttribute("width", String(pillW)); pill.setAttribute("height", "12"); pill.setAttribute("rx", "6");
+      pill.setAttribute("x", String(xCol - pillW / 2)); pill.setAttribute("y", String(y - pillH / 2));
+      pill.setAttribute("width", String(pillW)); pill.setAttribute("height", String(pillH)); pill.setAttribute("rx", "5.5");
 
       const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      txt.setAttribute("x", String(xCol)); txt.setAttribute("y", String(y + 3.4));
-      txt.setAttribute("text-anchor", "middle"); txt.setAttribute("font-size", "9.5");
+      txt.setAttribute("x", String(xCol)); txt.setAttribute("y", String(y + (isMobRuler ? 3.0 : 3.4)));
+      txt.setAttribute("text-anchor", "middle"); txt.setAttribute("font-size", isMobRuler ? "8.5" : "9.5");
 
       if (blindQuizActive) {
         pill.setAttribute("fill", "#f1f5f9"); pill.setAttribute("stroke", "#94a3b8");
@@ -851,7 +922,7 @@ document.getElementById("btnCadence").onclick = () => {
 };
 
 document.getElementById("btnBlindQuiz").onclick = () => {
-  const pool = Object.keys(KEYS);
+  const pool = ["C","G","D","A","E","F","Bb","Eb"];
   document.getElementById("songSelect").value = "random";
   document.getElementById("btnRandom8").style.display = "inline-block";
   blindQuizActive = true; document.getElementById("btnBlindQuiz").classList.add("active");
@@ -924,7 +995,7 @@ function parseMusicXmlText(xmlText) {
         const altEl = n.querySelector("pitch > alter");
         const explicitAlter = altEl ? parseInt(altEl.textContent, 10) : 0;
         const pos = Math.max(-3, Math.min(10, (oc - 4) * 7 + ({C:0,D:1,E:2,F:3,G:4,A:5,B:6}[st]) - 2));
-        const ties = Array.from(n.querySelectorAll("tie")).map(t => t.getAttribute("type"));
+        const ties = Array.from(n.querySelectorAll("tie, tied")).map(t => t.getAttribute("type"));
         barNotes.push({
           ...posToPitch(pos, kName, explicitAlter),
           rest: false,
@@ -1121,7 +1192,6 @@ function stopScaleAudio() {
   currentScaleIdx = -1;
   try { scaleAudio.pause(); scaleAudio.currentTime = 0; } catch {}
   document.getElementById("btnPlayAllScales").textContent = "▶ 整页连播 (15调)";
-  document.getElementById("btnPlayRhythm5").textContent = "🥁 5大节奏型";
   document.querySelectorAll(".scale-row").forEach(el => el.classList.remove("playing"));
   document.querySelectorAll(".scale-play").forEach(el => { el.classList.remove("active"); el.textContent = "▶ 播放"; });
 }
@@ -1190,37 +1260,348 @@ document.getElementById("btnPlayAllScales").onclick = () => {
   }
 };
 
-document.getElementById("btnPlayRhythm5").onclick = () => {
-  if (currentScaleIdx === 999 && !scaleAudio.paused) {
-    stopScaleAudio();
-    document.getElementById("scaleStatus").textContent = "已停止节奏型";
+// ---- Tab 3: All-Meter Rhythm Sight-Reading Generator ----
+const RHYTHM_METERS = ["4/4", "3/4", "2/4", "6/8"];
+const SIMPLE_1BEAT_CELLS = [
+  [{ b: 1, abc: "2" }],                                                      // 四分
+  [{ b: 0.5, abc: "1" }, { b: 0.5, abc: "1" }],                              // 八分
+  [{ b: 0.75, abc: "3/2" }, { b: 0.25, abc: "/2" }],                         // 附点八分+十六分
+  [{ b: 0.5, abc: "1" }, { b: 0.25, abc: "/2" }, { b: 0.25, abc: "/2" }],    // 前八后十六
+  [{ b: 0.25, abc: "/2" }, { b: 0.25, abc: "/2" }, { b: 0.5, abc: "1" }],    // 前十六后八
+  [{ b: 1/3, abc: "1", tupStart: true }, { b: 1/3, abc: "1" }, { b: 1/3, abc: "1" }] // 三连音
+];
+const SIMPLE_2BEAT_CELLS = [
+  [{ b: 0.5, abc: "1" }, { b: 1, abc: "2" }, { b: 0.5, abc: "1" }],          // 大切分
+  [{ b: 1.5, abc: "3" }, { b: 0.5, abc: "1" }]                               // 大附点
+];
+const COMPOUND_68_CELLS = [
+  [{ b: 1.5, abc: "3" }],                                                    // 附点四分(一大拍)
+  [{ b: 0.5, abc: "1" }, { b: 0.5, abc: "1" }, { b: 0.5, abc: "1" }],        // 三八分
+  [{ b: 1.0, abc: "2" }, { b: 0.5, abc: "1" }],                              // 四分+八分
+  [{ b: 0.5, abc: "1" }, { b: 1.0, abc: "2" }],                              // 八分+四分(切分感)
+  [{ b: 0.75, abc: "3/2" }, { b: 0.25, abc: "/2" }, { b: 0.5, abc: "1" }],   // 附点+十六+八
+  [{ b: 0.5, abc: "1" }, { b: 0.25, abc: "/2" }, { b: 0.25, abc: "/2" }, { b: 0.5, abc: "1" }] // 前八后十六+八
+];
+
+let rhythmState = { meter: "4/4", key: "C", bars: [], visualObj: null, noteElemSets: [], playing: false, timers: [], oscs: [], gain: null };
+
+function pickRand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function updateRhythmLamps(meter) {
+  const n = meter === "4/4" ? 4 : (meter === "3/4" ? 3 : 2);
+  const host = document.getElementById("rhythmBeatLamps");
+  host.innerHTML = Array.from({ length: n }, (_, i) => `<span class="lamp" data-b="${i}">${i + 1}</span>`).join("");
+}
+
+function generateRhythmExercise() {
+  stopRhythmPlayback();
+  const meterSel = document.getElementById("rhythmMeter").value;
+  const keySel = document.getElementById("rhythmKey").value;
+  const meter = meterSel === "random" ? pickRand(RHYTHM_METERS) : meterSel;
+  const key = keySel === "random" ? pickRand(ALL_15_KEYS) : keySel;
+
+  rhythmState.meter = meter;
+  rhythmState.key = key;
+  document.getElementById("rhythmBpm").value = meter === "6/8" ? "66" : "76";
+  updateRhythmLamps(meter);
+
+  const doPos = KEYS[key].doPos;
+  const lowPos = Math.max(-2, Math.min(1, doPos)); // keeps 8-note scale in C4..F5
+  const highPos = lowPos + 7;
+  let curPos = doPos;
+  let dir = curPos >= highPos - 1 ? -1 : 1;
+  const nextScalePos = () => {
+    const p = curPos;
+    curPos += dir;
+    if (curPos > highPos) { curPos = highPos - 1; dir = -1; }
+    else if (curPos < lowPos) { curPos = lowPos + 1; dir = 1; }
+    return p;
+  };
+
+  const rBars = [];
+  for (let bi = 0; bi < 8; bi++) {
+    const barNotes = [];
+    if (meter === "6/8") {
+      if (bi === 7) {
+        barNotes.push({ ...posToPitch(doPos, key), beats: 3.0, abcDur: "6", beamBreak: true, tupStart: false });
+      } else {
+        for (let beat = 0; beat < 2; beat++) {
+          const cell = pickRand(COMPOUND_68_CELLS);
+          cell.forEach((ev, idx) => {
+            barNotes.push({
+              ...posToPitch(nextScalePos(), key),
+              beats: ev.b,
+              abcDur: ev.abc,
+              beamBreak: idx === 0,
+              tupStart: !!ev.tupStart
+            });
+          });
+        }
+      }
+    } else {
+      const totalBeats = meter === "4/4" ? 4 : (meter === "3/4" ? 3 : 2);
+      if (bi === 7) {
+        const endDur = totalBeats === 4 ? "8" : (totalBeats === 3 ? "6" : "4");
+        barNotes.push({ ...posToPitch(doPos, key), beats: totalBeats, abcDur: endDur, beamBreak: true, tupStart: false });
+      } else {
+        let rem = totalBeats;
+        while (rem > 0.01) {
+          const useTwo = rem >= 2 && Math.random() < 0.34;
+          const cell = useTwo ? pickRand(SIMPLE_2BEAT_CELLS) : pickRand(SIMPLE_1BEAT_CELLS);
+          const cellBeats = useTwo ? 2 : 1;
+          cell.forEach((ev, idx) => {
+            barNotes.push({
+              ...posToPitch(nextScalePos(), key),
+              beats: ev.b,
+              abcDur: ev.abc,
+              beamBreak: idx === 0 || ev.b >= 1,
+              tupStart: !!ev.tupStart
+            });
+          });
+          rem -= cellBeats;
+        }
+      }
+    }
+    rBars.push(barNotes);
+  }
+  rhythmState.bars = rBars;
+  renderRhythmScore(-1);
+  const beatDesc = meter === "6/8" ? "6/8 拍（两大拍打点）" : `${meter} 拍`;
+  document.getElementById("rhythmStatus").textContent = `当前：${beatDesc} · ${key} 大调（do = ${POS_NAME[String(doPos)]}） · 共 8 小节，点击音符可试听`;
+}
+
+function getRhythmFlatNotes() {
+  const out = [];
+  rhythmState.bars.forEach((b, bi) => b.forEach(n => out.push({ ...n, barIdx: bi, globalIdx: out.length })));
+  return out;
+}
+
+function formatRhythmBarAbc(barNotes, showSol) {
+  let out = "";
+  barNotes.forEach((n, i) => {
+    const sol = (showSol && !n.tieStop) ? `"^${n.solfege}"` : "";
+    const tup = n.tupStart ? "(3" : "";
+    const tok = `${tup}${sol}${n.abcNote}${n.abcDur}${n.tieStart ? "-" : ""}`;
+    const prev = barNotes[i - 1];
+    const joinBeam = i > 0 && !n.beamBreak && !n.tupStart && prev.beats < 1 && n.beats < 1;
+    out += (i === 0 ? "" : (joinBeam ? "" : " ")) + tok;
+  });
+  return out;
+}
+
+function highlightRhythmNote(activeIdx) {
+  document.querySelectorAll("#rhythmPaper .abcjs-highlight").forEach(el => el.classList.remove("abcjs-highlight"));
+  if (activeIdx >= 0 && rhythmState.noteElemSets[activeIdx]) {
+    rhythmState.noteElemSets[activeIdx].forEach(el => { if (el) el.classList.add("abcjs-highlight"); });
+  }
+}
+
+function renderRhythmScore(activeIdx = -1) {
+  if (!rhythmState.bars.length) return;
+  const showSol = !document.getElementById("rhythmHideSolfege").checked;
+  const isMob = window.innerWidth <= 720;
+  const perLine = isMob ? (rhythmState.meter === "4/4" ? 1 : 2) : 4;
+  const lines = [
+    "X:1",
+    "%%barnumbers 1",
+    "%%staffsep 52",
+    "%%stretchlast 1",
+    "%%annotationfont sans-serif 10",
+    `M:${rhythmState.meter}`,
+    "L:1/8",
+    `K:${rhythmState.key}`
+  ];
+  for (let r = 0; r < rhythmState.bars.length; r += perLine) {
+    const slice = rhythmState.bars.slice(r, r + perLine);
+    const rowStr = slice.map((b, bi) => {
+      const isLast = (r + bi) === rhythmState.bars.length - 1;
+      return formatRhythmBarAbc(b, showSol) + (isLast ? " |]" : " |");
+    }).join(" ");
+    lines.push(rowStr);
+  }
+  const flat = getRhythmFlatNotes();
+  rhythmState.visualObj = ABCJS.renderAbc("rhythmPaper", lines.join("\n"), {
+    responsive: "resize",
+    staffwidth: isMob ? 340 : 840,
+    paddingleft: isMob ? 6 : 12,
+    paddingright: isMob ? 10 : 16,
+    paddingtop: 16,
+    paddingbottom: 16,
+    add_classes: true,
+    clickListener: (abcElem) => {
+      if (!abcElem) return;
+      if (abcElem.abselem && abcElem.abselem.elemset) {
+        const idx = rhythmState.noteElemSets.indexOf(abcElem.abselem.elemset);
+        if (idx >= 0 && flat[idx]) {
+          playPiano(flat[idx].midi, 0.55);
+          document.getElementById("rhythmStatus").textContent = `试听第 ${flat[idx].barIdx + 1} 小节 · ${flat[idx].solfege} (MIDI ${flat[idx].midi})`;
+          return;
+        }
+      }
+      if (abcElem.midiPitches && abcElem.midiPitches[0]) playPiano(abcElem.midiPitches[0].pitch, 0.55);
+    }
+  })[0];
+
+  rhythmState.noteElemSets = [];
+  if (rhythmState.visualObj && rhythmState.visualObj.lines) {
+    rhythmState.visualObj.lines.forEach(line => {
+      const st = (line.staff || [])[0];
+      if (!st) return;
+      ((st.voices || [])[0] || []).forEach(el => {
+        if (el.el_type === "note" && el.abselem && el.abselem.elemset) {
+          rhythmState.noteElemSets.push(el.abselem.elemset);
+        }
+      });
+    });
+  }
+  highlightRhythmNote(activeIdx);
+}
+
+function stopRhythmPlayback() {
+  rhythmState.playing = false;
+  rhythmState.timers.forEach(id => clearTimeout(id));
+  rhythmState.timers = [];
+  rhythmState.oscs.forEach(o => { try { o.stop(0); o.disconnect(); } catch {} });
+  rhythmState.oscs = [];
+  if (rhythmState.gain) { try { rhythmState.gain.disconnect(); } catch {} rhythmState.gain = null; }
+  document.querySelectorAll("#rhythmBeatLamps .lamp").forEach(l => l.className = "lamp");
+  document.getElementById("btnRhythmPlay").textContent = "▶ 开始带练";
+  highlightRhythmNote(-1);
+}
+
+function playRhythmTone(midi, dur, when, vol) {
+  if (!Number.isFinite(midi) || !rhythmState.gain) return;
+  const t = Math.max(actx.currentTime, when);
+  const hz = 440 * Math.pow(2, (midi - 69) / 12);
+  const master = actx.createGain();
+  master.gain.setValueAtTime(0.0001, t);
+  master.gain.linearRampToValueAtTime(vol, t + 0.012);
+  master.gain.exponentialRampToValueAtTime(vol * 0.48, t + Math.min(0.26, dur * 0.55));
+  master.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  master.connect(rhythmState.gain);
+  [[1, "triangle", 0.68], [2, "sine", 0.24], [3, "sine", 0.08]].forEach(([mult, type, w]) => {
+    const osc = actx.createOscillator(), g = actx.createGain();
+    osc.type = type; osc.frequency.value = hz * mult; g.gain.value = w;
+    osc.connect(g); g.connect(master); osc.start(t); osc.stop(t + dur + 0.02);
+    rhythmState.oscs.push(osc);
+  });
+}
+
+function playRhythmWoodblock(isDownbeat, when) {
+  if (!rhythmState.gain) return;
+  const t = Math.max(actx.currentTime, when);
+  const osc = actx.createOscillator(), g = actx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(isDownbeat ? 1080 : 760, t);
+  osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 620 : 440, t + 0.045);
+  g.gain.setValueAtTime(isDownbeat ? 0.36 : 0.22, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+  osc.connect(g); g.connect(rhythmState.gain); osc.start(t); osc.stop(t + 0.06);
+  rhythmState.oscs.push(osc);
+}
+
+document.getElementById("btnRhythmPlay").onclick = () => {
+  if (rhythmState.playing) {
+    stopRhythmPlayback();
+    document.getElementById("rhythmStatus").textContent = "已停止节奏带练";
     return;
   }
-  stopScaleAudio();
-  currentScaleIdx = 999;
-  document.getElementById("btnPlayRhythm5").textContent = "⏹ 停止节奏";
-  document.getElementById("scaleStatus").textContent = "正在播放：早通勤 5 大基础节奏型示范";
-  scaleAudio.src = "./audio_pack/15_morning_rhythm_5patterns.mp3";
-  scaleAudio.onended = () => stopScaleAudio();
-  scaleAudio.play().catch(() => {});
+  if (!rhythmState.bars.length) generateRhythmExercise();
+  stopRhythmPlayback();
+  ensureAudio();
+  rhythmState.gain = actx.createGain();
+  rhythmState.gain.gain.value = 1;
+  rhythmState.gain.connect(actx.destination);
+  rhythmState.playing = true;
+  document.getElementById("btnRhythmPlay").textContent = "⏹ 停止";
+
+  const meter = rhythmState.meter;
+  const mainBeats = meter === "4/4" ? 4 : (meter === "3/4" ? 3 : 2);
+  const quartersPerMain = meter === "6/8" ? 1.5 : 1.0;
+  const bpm = parseFloat(document.getElementById("rhythmBpm").value || (meter === "6/8" ? "66" : "76"));
+  const secPerMain = 60 / bpm;
+  const secPerQuarter = secPerMain / quartersPerMain;
+  const withPiano = document.getElementById("rhythmPlayPiano").checked;
+  const t0 = actx.currentTime + 0.15;
+
+  // 1-bar count-in
+  for (let b = 0; b < mainBeats; b++) {
+    const bt = t0 + b * secPerMain;
+    playRhythmWoodblock(b === 0, bt);
+    rhythmState.timers.push(setTimeout(() => {
+      if (!rhythmState.playing) return;
+      document.querySelectorAll("#rhythmBeatLamps .lamp").forEach((el, i) => {
+        el.className = i === b ? (b === 0 ? "lamp on-strong" : "lamp on-weak") : "lamp";
+      });
+      document.getElementById("rhythmStatus").textContent = `预备拍：${b + 1} / ${mainBeats} ...`;
+    }, Math.max(0, (bt - actx.currentTime) * 1000)));
+  }
+
+  let curT = t0 + mainBeats * secPerMain;
+  let globalIdx = 0;
+  rhythmState.bars.forEach((barNotes, bi) => {
+    for (let b = 0; b < mainBeats; b++) {
+      const bt = curT + b * secPerMain;
+      playRhythmWoodblock(b === 0, bt);
+      rhythmState.timers.push(setTimeout(() => {
+        if (!rhythmState.playing) return;
+        document.querySelectorAll("#rhythmBeatLamps .lamp").forEach((el, i) => {
+          el.className = i === b ? (b === 0 ? "lamp on-strong" : "lamp on-weak") : "lamp";
+        });
+      }, Math.max(0, (bt - actx.currentTime) * 1000)));
+    }
+    let offQ = 0;
+    barNotes.forEach(n => {
+      const idx = globalIdx++;
+      const nt = curT + offQ * secPerQuarter;
+      const dur = Math.max(0.08, n.beats * secPerQuarter * 0.9);
+      if (withPiano && !n.tieStop) playRhythmTone(n.midi, dur, nt, 0.42);
+      rhythmState.timers.push(setTimeout(() => {
+        if (!rhythmState.playing) return;
+        highlightRhythmNote(idx);
+        const solText = document.getElementById("rhythmHideSolfege").checked ? "（盲唱模式）" : ` · ${n.solfege}`;
+        document.getElementById("rhythmStatus").textContent = `第 ${bi + 1}/8 小节${solText}`;
+      }, Math.max(0, (nt - actx.currentTime) * 1000)));
+      offQ += n.beats;
+    });
+    curT += mainBeats * secPerMain;
+  });
+
+  rhythmState.timers.push(setTimeout(() => {
+    stopRhythmPlayback();
+    document.getElementById("rhythmStatus").textContent = `8 小节 ${meter} 拍（${rhythmState.key} 大调）带练完成！点「🎲 换一题」继续刷题`;
+  }, Math.max(0, (curT - actx.currentTime + 0.25) * 1000)));
 };
 
-document.getElementById("tabChoir").onclick = () => {
-  stopScaleAudio();
-  document.getElementById("tabChoir").classList.add("active");
-  document.getElementById("tabScales").classList.remove("active");
-  document.getElementById("choirView").style.display = "block";
-  document.getElementById("scaleView").style.display = "none";
-  if (bars.length) renderScore(-1);
-};
+document.getElementById("btnRhythmGen").onclick = () => generateRhythmExercise();
+document.getElementById("rhythmMeter").onchange = () => generateRhythmExercise();
+document.getElementById("rhythmKey").onchange = () => generateRhythmExercise();
+document.getElementById("rhythmHideSolfege").onchange = () => renderRhythmScore(-1);
 
-document.getElementById("tabScales").onclick = () => {
+function switchTab(which) {
   stopPlayback();
-  document.getElementById("tabScales").classList.add("active");
-  document.getElementById("tabChoir").classList.remove("active");
-  document.getElementById("choirView").style.display = "none";
-  document.getElementById("scaleView").style.display = "block";
-};
+  stopScaleAudio();
+  stopRhythmPlayback();
+  ["tabChoir", "tabScales", "tabRhythm"].forEach(id => document.getElementById(id).classList.remove("active"));
+  ["choirView", "scaleView", "rhythmView"].forEach(id => document.getElementById(id).style.display = "none");
+  if (which === "choir") {
+    document.getElementById("tabChoir").classList.add("active");
+    document.getElementById("choirView").style.display = "block";
+    if (bars.length) renderScore(-1);
+  } else if (which === "scales") {
+    document.getElementById("tabScales").classList.add("active");
+    document.getElementById("scaleView").style.display = "block";
+  } else {
+    document.getElementById("tabRhythm").classList.add("active");
+    document.getElementById("rhythmView").style.display = "block";
+    if (!rhythmState.bars.length) generateRhythmExercise();
+    else renderRhythmScore(-1);
+  }
+}
+
+document.getElementById("tabChoir").onclick = () => switchTab("choir");
+document.getElementById("tabScales").onclick = () => switchTab("scales");
+document.getElementById("tabRhythm").onclick = () => switchTab("rhythm");
 
 renderScaleCardList();
 loadBuiltInViva();
