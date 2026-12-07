@@ -3,5 +3,12 @@ __pycache__/
 .pytest_cache/
 .venv/
 .bin/
+.openclaw/
 scratch/
 scores/raw/
+*.omr
+*.log
+scores/**/input-*
+scores/**/*专用*
+scores/**/*_raw.musicxml
+scores/**/*_audiveris.musicxml

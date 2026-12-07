@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Soprano 升团视唱 & 考场认调五步台</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>🎼</text></svg>">
 <script src="./abcjs-basic-min.js"></script>
@@ -10,6 +10,7 @@
   body { font-family: system-ui, -apple-system, sans-serif; max-width: 1060px; margin: 14px auto; padding: 0 12px 48px; background: #faf9f6; color: #1f2328; }
   .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
   .sticky-bar { position: sticky; top: 6px; z-index: 30; background: rgba(255,255,255,0.97); backdrop-filter: blur(6px); border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(15,23,42,.07); }
+  #followScore { margin-left: auto; font-size: 13px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
   .row:last-child { margin-bottom: 0; }
   button, select, input[type=file] { padding: 7px 12px; border-radius: 8px; border: 1px solid #d0d7de; background: #fff; cursor: pointer; font-size: 14px; touch-action: manipulation; }
@@ -22,7 +23,10 @@
   .lamp.on-weak { background: #3b82f6; border-color: #2563eb; color: #fff; transform: scale(1.08); }
   .decoder-box { background: #f8fafc; border-left: 4px solid #2563eb; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; line-height: 1.6; margin-top: 4px; }
   #scoreBoard { display: flex; align-items: stretch; background: #fffefb; border: 1px solid #e5e7eb; border-radius: 10px; overflow-x: hidden; position: relative; }
-  #paper { flex: 1; min-width: 740px; margin-left: 92px; position: relative; }
+  #paper { flex: 1; min-width: 0; margin-left: 92px; position: relative; }
+  /* ABCJS responsive padding uses the flex container width, not the narrower score column. */
+  #paper { padding-bottom: 0 !important; }
+  #paper svg { position: relative !important; display: block !important; width: 100%; height: auto; }
   #rulerOverlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
   @media (max-width: 720px) {
     body { margin: 6px auto; padding: 0 8px 36px; }
@@ -30,16 +34,26 @@
     .card { padding: 10px 10px; margin-bottom: 8px; }
     .sticky-bar { position: static; padding: 8px 10px; margin-bottom: 8px; }
     button, select, input[type=file] { padding: 7px 9px; font-size: 13px; max-width: 100%; }
+    #choirView { padding-bottom: max(96px, var(--dock-height, 0px)); }
+    #choirView.tap-mode { padding-bottom: max(168px, var(--dock-height, 0px)); }
+    #choirView > .sticky-bar { backdrop-filter: none; }
+    #playbackDock { position: fixed; inset: auto 0 0; z-index: 50; background: #fff;
+      padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      border-top: 1px solid #cbd5e1; box-shadow: 0 -4px 12px rgba(15,23,42,.1); }
+    #playbackDock .dock-row { gap: 6px; margin-bottom: 0; }
+    #playbackDock .beat-lamps { gap: 4px; margin-left: 0; }
+    #followScore { font-size: 12px; }
+    #statusText { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.7em; }
     #songSelect { width: 100%; }
-    #paper { min-width: 0; margin-left: 38px; overflow: hidden; }
-    #paper svg, #rhythmPaper svg { width: 100% !important; height: auto !important; max-width: 100%; display: block; }
+    #paper { margin-left: 38px; overflow: hidden; }
+    #rhythmPaper svg { width: 100% !important; height: auto !important; max-width: 100%; display: block; }
     .tab-bar { gap: 5px; }
     .tab-bar button { padding: 8px 4px; font-size: 12.5px; }
     .lamp { width: 22px; height: 22px; font-size: 11px; }
   }
   .abcjs-highlight path, .abcjs-highlight rect { fill: #2563eb !important; stroke: #2563eb !important; }
   #rhythmPaper svg { width: 100%; height: auto; display: block; }
-  #btnTapPad { width: 100%; padding: 14px; font-size: 17px; font-weight: 700; background: #eef2ff; border: 2px solid #6366f1; color: #312e81; border-radius: 10px; display: none; margin-top: 8px; user-select: none; }
+  #btnTapPad { width: 100%; min-height: 56px; padding: 8px; font-size: 17px; font-weight: 700; background: #eef2ff; border: 2px solid #6366f1; color: #312e81; border-radius: 10px; margin-top: 4px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   #btnTapPad:active { background: #6366f1; color: #fff; }
   .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; background: #eef2ff; color: #3730a3; }
   .err { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 8px; display: none; margin-top: 8px; }
@@ -75,12 +89,6 @@
         <option value="random">🎲 考场随机 8 小节视唱</option>
       </select>
       <button id="btnRandom8" style="display:none">🎲 换一题</button>
-      <div class="beat-lamps" id="beatLamps">
-        <span class="lamp" data-b="0">1</span>
-        <span class="lamp" data-b="1">2</span>
-        <span class="lamp" data-b="2">3</span>
-        <span class="lamp" data-b="3">4</span>
-      </div>
     </div>
     <div class="row">
       <label style="font-size:13.5px;font-weight:600;color:#1d4ed8;cursor:pointer"><input type="checkbox" id="playMelody" checked> 🎤 女高音</label>
@@ -88,12 +96,23 @@
       <label id="percToggleWrap" style="font-size:13.5px;font-weight:600;color:#b45309;cursor:pointer;display:none"><input type="checkbox" id="playPerc" checked> 👏 拍手跺脚</label>
       <span style="font-size:13px">第 <input id="startBar" type="number" value="1" min="1" max="104" style="width:44px;padding:4px 5px;border-radius:6px;border:1px solid #cbd5e1"> 小节</span>
       <span style="font-size:13px">BPM <input id="bpm" type="number" value="144" min="40" max="180" style="width:46px;padding:4px 5px;border-radius:6px;border:1px solid #cbd5e1"></span>
-      <button id="btnPlay" class="active" style="margin-left:auto">▶ 开始带练</button>
     </div>
-    <button id="btnTapPad">🥁 点此触屏打拍子（电脑也可按空格键）</button>
-    <div class="row" style="justify-content:space-between;margin-top:4px">
-      <span id="statusText" class="hint">就绪 · 点击任意音符可试听并从该小节起播</span>
-      <span id="pitchText" class="badge" style="display:none">🎤 测准中</span>
+    <div id="playbackDock">
+      <div class="row dock-row">
+        <button id="btnPlay" class="active">▶ 开始带练</button>
+        <div class="beat-lamps" id="beatLamps">
+          <span class="lamp" data-b="0">1</span>
+          <span class="lamp" data-b="1">2</span>
+          <span class="lamp" data-b="2">3</span>
+          <span class="lamp" data-b="3">4</span>
+        </div>
+        <button id="followScore" type="button" aria-pressed="true">自动跟随：开</button>
+      </div>
+      <div class="row" style="justify-content:space-between;margin:4px 0 0">
+        <span id="statusText" class="hint">就绪 · 点击任意音符可试听并从该小节起播</span>
+        <span id="pitchText" class="badge" style="display:none">🎤 测准中</span>
+      </div>
+      <button id="btnTapPad" hidden title="电脑也可按空格键">🥁 触屏打拍子</button>
     </div>
     <details style="margin-top:6px;border-top:1px solid #e2e8f0;padding-top:6px">
       <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#475569">⚙️ 考场认调 / 五步练习法 / 更多设置</summary>
@@ -562,15 +581,54 @@ function collectRenderedNoteElements() {
   });
 }
 
+const choirView = document.getElementById("choirView");
+const playbackDock = document.getElementById("playbackDock");
+const followScore = document.getElementById("followScore");
+const tapPad = document.getElementById("btnTapPad");
+let followTimer = 0, tapBar = "", highlightedFlatIdx = -1;
+
+new ResizeObserver(() => {
+  choirView.style.setProperty("--dock-height", playbackDock.offsetHeight + 24 + "px");
+}).observe(playbackDock);
+
+function resetFollowPause() {
+  clearTimeout(followTimer);
+  followTimer = 0;
+  followScore.textContent = followScore.getAttribute("aria-pressed") === "true" ? "自动跟随：开" : "自动跟随：关";
+}
+
+followScore.onclick = () => {
+  const enabled = followTimer !== 0 || followScore.getAttribute("aria-pressed") === "false";
+  followScore.setAttribute("aria-pressed", String(enabled));
+  resetFollowPause();
+};
+
+function pauseFollow(e) {
+  if (!playing || playbackDock.contains(e.target) || followScore.getAttribute("aria-pressed") !== "true") return;
+  clearTimeout(followTimer);
+  followScore.textContent = "已暂停跟随 · 点此恢复";
+  followTimer = setTimeout(resetFollowPause, 4000);
+}
+window.addEventListener("wheel", pauseFollow, { passive: true });
+window.addEventListener("touchstart", pauseFollow, { passive: true });
+window.addEventListener("touchmove", pauseFollow, { passive: true });
+window.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.clientX >= document.documentElement.clientWidth) pauseFollow(e);
+});
+
 function highlightFlatNote(activeIdx, autoScroll = false) {
+  highlightedFlatIdx = activeIdx;
   document.querySelectorAll("#paper .abcjs-highlight").forEach(el => el.classList.remove("abcjs-highlight"));
   if (activeIdx >= 0 && renderedNoteElemSets[activeIdx]) {
     const eset = renderedNoteElemSets[activeIdx];
     eset.forEach(el => { if (el) el.classList.add("abcjs-highlight"); });
-    if (autoScroll && eset[0]) {
+    if (autoScroll && eset[0] && !followTimer && followScore.getAttribute("aria-pressed") === "true") {
       const r = eset[0].getBoundingClientRect();
-      if (r.top < 150 || r.bottom > window.innerHeight - 80) {
-        eset[0].scrollIntoView({ behavior: "smooth", block: "center" });
+      const mobile = getComputedStyle(playbackDock).position === "fixed";
+      const top = mobile ? 72 : Math.max(72, playbackDock.parentElement.getBoundingClientRect().bottom + 12);
+      const bottom = mobile ? playbackDock.getBoundingClientRect().top - 24 : window.innerHeight - 24;
+      if (bottom > top && (r.top < top || r.bottom > bottom)) {
+        window.scrollBy({ top: (r.top + r.bottom - top - bottom) / 2, behavior: "instant" });
       }
     }
   }
@@ -720,6 +778,9 @@ function drawExactRuler() {
   });
 }
 window.addEventListener("resize", drawExactRuler);
+window.matchMedia("(max-width: 720px)").addEventListener("change", () => {
+  if (bars.length && choirView.getClientRects().length) renderScore(highlightedFlatIdx);
+});
 
 function clearTimers() {
   stopTokens.forEach(id => clearTimeout(id)); stopTokens = [];
@@ -728,6 +789,8 @@ function clearTimers() {
 
 function stopPlayback() {
   playing = false;
+  resetFollowPause();
+  tapBar = "";
   clearTimers();
   activeOscs.forEach(osc => { try { osc.stop(0); osc.disconnect(); } catch {} });
   activeOscs = [];
@@ -885,7 +948,13 @@ document.getElementById("btnPlay").onclick = () => {
     stopTokens.push(setTimeout(() => {
       if (!playing) return;
       highlightFlatNote(n.globalIdx, true);
-      if (step !== 2) {
+      if (step === 2) {
+        const bar = `第 ${n.barIdx + 1} 小节${n.pass > 1 ? "（反复）" : ""}`;
+        if (tapBar !== bar) {
+          tapBar = bar;
+          document.getElementById("statusText").textContent = bar + " · 跟敲音符";
+        }
+      } else {
         const lyrHint = n.lyric ? ` · 词「${n.lyric}」` : "";
         const passHint = n.pass > 1 ? " (反复第2遍)" : "";
         document.getElementById("statusText").textContent = n.rest
@@ -950,7 +1019,8 @@ document.querySelectorAll("#stepBar button[data-step]").forEach(b => b.onclick =
   document.querySelectorAll("#stepBar button[data-step]").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); step = parseInt(b.dataset.step, 10);
   document.getElementById("stepGuide").textContent = GUIDES[step];
-  document.getElementById("btnTapPad").style.display = step === 2 ? "block" : "none";
+  tapPad.hidden = step !== 2;
+  choirView.classList.toggle("tap-mode", step === 2);
   document.getElementById("playMelody").checked = (step === 1 || step === 4);
   if (step === 4 && !micStarted) startMic();
   renderScore(-1);
@@ -958,15 +1028,22 @@ document.querySelectorAll("#stepBar button[data-step]").forEach(b => b.onclick =
 
 function recordTap() {
   if (!playing || !actx || !expectedTapTimes.length) return;
-  const minMs = Math.min(...expectedTapTimes.map(t => Math.abs(actx.currentTime - t) * 1000));
-  if (minMs < 360) {
-    tapDiffs.push(minMs);
-    document.getElementById("statusText").textContent = `敲击误差：${Math.round(minMs)} ms ${minMs < 80 ? '✅ 卡准了！' : '⚠️ 偏拍'}`;
-  }
+  const time = actx.currentTime;
+  const delta = expectedTapTimes.reduce((closest, t) => {
+    const ms = (time - t) * 1000;
+    return Math.abs(ms) < Math.abs(closest) ? ms : closest;
+  }, Infinity);
+  if (Math.abs(delta) < 360) tapDiffs.push(Math.abs(delta));
+  const hint = Math.abs(delta) < 80 ? '✅ 卡准' : delta < 0 ? '⚠️ 偏早' : '⚠️ 偏晚';
+  document.getElementById("statusText").textContent = `${tapBar ? tapBar + ' · ' : ''}${Math.abs(delta) < 360 ? hint + ' ' + Math.round(Math.abs(delta)) + ' ms' : '请跟敲下一个音符'}`;
 }
-document.getElementById("btnTapPad").addEventListener("pointerdown", (e) => { e.preventDefault(); recordTap(); });
+tapPad.addEventListener("pointerdown", recordTap);
+tapPad.addEventListener("click", e => { if (e.detail === 0) recordTap(); });
 window.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); recordTap(); }
+  if (e.code !== "Space" || !playing) return;
+  if (e.target.id !== "btnPlay" && e.target.closest("input, button, select, textarea, summary")) return;
+  e.preventDefault();
+  if (!e.repeat) recordTap();
 });
 
 function parseMusicXmlText(xmlText) {
