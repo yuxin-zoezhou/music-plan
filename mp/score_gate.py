@@ -142,3 +142,76 @@ def convert_via_musescore(src: Path, out_xml: Path) -> Path:
         raise FileNotFoundError("MuseScore 4 CLI not found; install MuseScore 4 or supply .musicxml directly.")
     subprocess.run([exe, "-o", str(out_xml), str(src)], check=True, capture_output=True)
     return out_xml
+
+
+SOPRANO_MIN_MIDI = 55  # G3
+SOPRANO_MAX_MIDI = 81  # A5
+MAX_UNBUFFERED_LEAP_SEMITONES = 12
+
+
+def verify_score_v3(
+    xml_path: Path,
+    *,
+    part_index: int = 0,
+    quarantine_dir: Path | None = None,
+    min_midi: int = SOPRANO_MIN_MIDI,
+    max_midi: int = SOPRANO_MAX_MIDI,
+    max_leap: int = MAX_UNBUFFERED_LEAP_SEMITONES,
+) -> dict:
+    """A5 v3 double deterministic gate: beat conservation + soprano pitch range (G3-A5) + leap + key fifths."""
+    src = Path(xml_path)
+    base = verify_and_extract_musicxml(src, part_index=part_index)
+    if not base["ok"]:
+        if quarantine_dir is not None:
+            _quarantine_score(src, quarantine_dir)
+        return base
+
+    v3_errors: list[str] = []
+    status = "VERIFIED"
+
+    for m in base["measures"]:
+        m_num = m["number"]
+        fifths = int(m.get("fifths", 0))
+        if fifths < -7 or fifths > 7:
+            v3_errors.append(f"Measure {m_num}: invalid key fifths {fifths} (must be -7..7)")
+            status = "BLOCKED_INVALID_KEY"
+
+        prev_midi: int | None = None
+        for note in m["notes"]:
+            if note.get("rest"):
+                prev_midi = None  # rest buffers large leaps
+                continue
+            midi = int(note["midi"])
+            if midi < min_midi or midi > max_midi:
+                v3_errors.append(
+                    f"Measure {m_num}: pitch {note['step']}{note['octave']} (MIDI {midi}) "
+                    f"outside soprano safe range [{min_midi}, {max_midi}]"
+                )
+                status = "BLOCKED_PITCH_OUT_OF_RANGE"
+            elif prev_midi is not None and abs(midi - prev_midi) > max_leap:
+                v3_errors.append(
+                    f"Measure {m_num}: unbuffered leap {abs(midi - prev_midi)} semitones > {max_leap}"
+                )
+                if status == "VERIFIED":
+                    status = "BLOCKED_EXCESSIVE_LEAP"
+            prev_midi = midi
+
+    if v3_errors:
+        quarantined_to = _quarantine_score(src, quarantine_dir) if quarantine_dir is not None else None
+        return {
+            **base,
+            "ok": False,
+            "status": status,
+            "errors": base["errors"] + v3_errors,
+            "quarantined_to": str(quarantined_to) if quarantined_to else None,
+        }
+    return {**base, "ok": True, "status": "VERIFIED", "quarantined_to": None}
+
+
+def _quarantine_score(src: Path, quarantine_dir: Path) -> Path:
+    qdir = Path(quarantine_dir)
+    qdir.mkdir(parents=True, exist_ok=True)
+    dest = qdir / src.name
+    if src.resolve() != dest.resolve():
+        shutil.copy2(src, dest)
+    return dest
