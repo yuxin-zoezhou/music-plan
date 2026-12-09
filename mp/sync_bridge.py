@@ -59,14 +59,43 @@ def sync_practice_log(
     prog.setdefault("logs", {})[log_id] = {**payload, "synced_date": day}
     eval_res = evaluate_attempt(prog, payload, day)
     save_progress(state_path, prog)
+    slope = compute_exam_slope(prog, day)
+    _sync_life_a5_track(state_path, prog, slope, day)
     return {
         "ok": True,
         "deduped": False,
         "log_id": log_id,
         "total_logs": len(prog["logs"]),
         "actions": eval_res["actions"],
-        "slope": compute_exam_slope(prog, day),
+        "slope": slope,
     }
+
+
+def _sync_life_a5_track(state_path: Path, prog: dict[str, Any], slope: dict[str, Any], day: str) -> None:
+    """Best-effort sync of A5 practice summary into sibling `life/tracks/A5.md` anchor."""
+    try:
+        life_a5 = state_path.resolve().parents[2] / "life" / "tracks" / "A5.md"
+        if not life_a5.is_file():
+            return
+        start_tag, end_tag = "<!-- A5_PRACTICE_SYNC_START -->", "<!-- A5_PRACTICE_SYNC_END -->"
+        block = (
+            f"{start_tag}\n"
+            f"### A5 练歌进度自动同步（{day}）\n"
+            f"- 累计同步打卡：`{len(prog.get('logs') or {})}` 次 ｜ 当前模式：`{prog.get('ui_mode', 'choir_exam_sprint')}`\n"
+            f"- 升团斜率状态：`{slope.get('status', 'tracking')}`\n"
+            f"{end_tag}"
+        )
+        txt = life_a5.read_text(encoding="utf-8")
+        if start_tag in txt and end_tag in txt:
+            pre = txt.split(start_tag, 1)[0]
+            post = txt.split(end_tag, 1)[1]
+            new_txt = pre + block + post
+        else:
+            new_txt = txt.rstrip() + "\n\n" + block + "\n"
+        if new_txt != txt:
+            life_a5.write_text(new_txt, encoding="utf-8")
+    except Exception:
+        return
 
 
 def create_a5_server(
