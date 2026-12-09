@@ -74,15 +74,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "serve":
-        srv = create_a5_server(host=args.host, port=args.port)
-        url = f"http://{args.host}:{args.port}/"
-        print(f"Serving A5 Choir Studio at {url} (Ctrl+C to stop)")
+        import os
+        import threading
+        ts_ip = os.environ.get("LIFE_TAILSCALE_IP", "").strip()
+        hosts = [args.host] + ([ts_ip] if ts_ip and ts_ip != args.host else [])
+        servers = [create_a5_server(host=h, port=args.port) for h in hosts]
+        url = f"http://{hosts[0]}:{args.port}/"
+        print(f"Serving A5 Choir Studio on {', '.join(f'http://{h}:{args.port}/' for h in hosts)} (Ctrl+C to stop)")
         if not args.no_open:
             webbrowser.open(url)
+        threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in servers[1:]]
+        for t in threads:
+            t.start()
         try:
-            srv.serve_forever()
+            servers[0].serve_forever()
         except KeyboardInterrupt:
-            srv.server_close()
+            for s in servers:
+                s.server_close()
         return 0
     return 0
 
