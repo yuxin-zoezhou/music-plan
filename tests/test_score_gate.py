@@ -103,4 +103,14 @@ def test_real_scores_per_measure_key_and_alignment():
     assert len(wh_acc) == 43
     assert all(str(i) in wh_acc for i in range(1, 44))
 
+    dr = verify_and_extract_musicxml(mp_dir / "dreamer_of_dreams_soprano.musicxml")
+    assert dr["ok"] is True
+    assert dr["measure_count"] == 101
+    assert dr["landmarks"]["fifths"] == 1  # G major
+    assert dr["measures"][49]["beats_sum"] == 4.0  # m.50 quarter-note triplet
+    assert dr["measures"][85]["beats_sum"] == 4.0  # m.86 double quarter-note triplet
+    dr_acc = json.loads((mp_dir / "dreamer_accompaniment.json").read_text(encoding="utf-8"))
+    assert len(dr_acc) == 101
+    assert all(str(i) in dr_acc for i in range(1, 102))
+
 

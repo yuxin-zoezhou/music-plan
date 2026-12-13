@@ -87,6 +87,7 @@
         <option value="viva" selected>🎼 《Viva la Musica》女高音全曲 (104小节·3处反复·含拍手跺脚)</option>
         <option value="hfig">🌊 《How Far I'll Go》女高音全曲 (54小节 · E→F大调)</option>
         <option value="whwdzg">🇨🇳 《我和我的祖国》女高音全曲 (43小节 · 降E大调 · 6/8与9/8交替)</option>
+        <option value="dreamer">✨ 《Dreamer of Dreams》女高音全曲 (101小节 · G大调 · 2/2拍)</option>
         <option value="random">🎲 考场随机 8 小节视唱</option>
       </select>
       <button id="btnRandom8" style="display:none">🎲 换一题</button>
@@ -446,11 +447,12 @@ function updateDecoderBanner() {
 function formatBarAbc(barNotes, showSol) {
   let out = "", posInBar = 0;
   barNotes.forEach((n, i) => {
+    const trip = n.tripletStart ? "(3" : "";
     const tok = n.rest
-      ? `z${n.abcDur}`
-      : `${showSol && !n.tieStop ? `"^${n.solfege}"` : ""}${n.abcNote}${n.abcDur}${n.tieStart ? "-" : ""}`;
+      ? `${trip}z${n.abcDur}`
+      : `${trip}${showSol && !n.tieStop ? `"^${n.solfege}"` : ""}${n.abcNote}${n.abcDur}${n.tieStart ? "-" : ""}`;
     const prev = barNotes[i - 1];
-    const canBeamWithPrev = i > 0 && !prev.rest && !n.rest && prev.beats < 1 && n.beats < 1 && Math.abs(posInBar - 2.0) > 0.01;
+    const canBeamWithPrev = i > 0 && !prev.rest && !n.rest && !prev.inTriplet && !n.inTriplet && prev.beats < 1 && n.beats < 1 && Math.abs(posInBar - 2.0) > 0.01;
     out += (i === 0 ? "" : (canBeamWithPrev ? "" : " ")) + tok;
     posInBar += n.beats;
   });
@@ -505,7 +507,7 @@ function buildAbcString() {
     `%%barnumbers 1`,
     `%%staffsep ${hasPerc ? 42 : 54}`,
     `%%sysstaffsep 26`,
-    ...(songVal === "hfig" || songVal === "whwdzg" ? [`%%vocalfont sans-serif 11`, `%%annotationfont sans-serif 10`, `%%stretchlast 1`] : []),
+    ...(songVal === "hfig" || songVal === "whwdzg" || songVal === "dreamer" ? [`%%vocalfont sans-serif 11`, `%%annotationfont sans-serif 10`, `%%stretchlast 1`] : []),
     `M:${initMeter}`,
     `L:1/8`,
     hasPerc ? `%%staves {S P}` : `%%staves S`,
@@ -538,11 +540,15 @@ function buildAbcString() {
       return repPrefix + endPrefix + keyPrefix + meterPrefix + formatBarAbc(b, showSol) + barEnd;
     }).join(" ");
     lines.push(noteStr);
-    if (step >= 3 || songVal === "viva" || songVal === "hfig" || songVal === "whwdzg") {
+    if (step >= 3 || songVal === "viva" || songVal === "hfig" || songVal === "whwdzg" || songVal === "dreamer") {
       const lyrTokens = [];
+      let rowNoteIdx = 0;
       slice.forEach(b => b.forEach(n => {
-        if (!n.rest && !n.tieStop) {
-          lyrTokens.push(n.lyric ? n.lyric.replace(/-/g, "") : "*");
+        if (!n.rest) {
+          if (!n.tieStop || rowNoteIdx === 0) {
+            lyrTokens.push((!n.tieStop && n.lyric) ? n.lyric.replace(/-/g, "") : "*");
+          }
+          rowNoteIdx++;
         }
       }));
       if (lyrTokens.some(t => t !== "*")) {
@@ -1076,13 +1082,18 @@ function parseMusicXmlText(xmlText) {
     const tb = m.querySelector("time > beats"), tbt = m.querySelector("time > beat-type");
     if (tb && tbt) { beats = parseInt(tb.textContent, 10); beatType = parseInt(tbt.textContent, 10); }
     const kName = fifthsMap[String(fifths)] || "C";
-    let sum = 0, barNotes = [];
+    let sum = 0, barNotes = [], tripCount = 0;
     m.querySelectorAll("note").forEach(n => {
       if (n.querySelector("grace") || n.querySelector("chord") || (n.querySelector("voice")?.textContent || "1") !== "1") return;
       const q = parseInt(n.querySelector("duration")?.textContent || "0", 10) / divs;
+      const tm = n.querySelector("time-modification");
+      const isTriplet = !!(tm && tm.querySelector("actual-notes")?.textContent === "3" && tm.querySelector("normal-notes")?.textContent === "2");
+      const tripletStart = isTriplet && (tripCount % 3 === 0);
+      tripCount = isTriplet ? tripCount + 1 : 0;
+      const durStr = isTriplet ? (abcLen[q * 1.5] || "2") : (abcLen[q] || String(q * 2));
       sum += q;
       if (n.querySelector("rest")) {
-        barNotes.push({ rest: true, abcNote: "z", beats: q, abcDur: abcLen[q] || String(q * 2), lyric: "" });
+        barNotes.push({ rest: true, abcNote: "z", beats: q, abcDur: durStr, lyric: "", inTriplet: isTriplet, tripletStart });
       } else {
         const st = n.querySelector("pitch > step").textContent, oc = parseInt(n.querySelector("pitch > octave").textContent, 10);
         const altEl = n.querySelector("pitch > alter");
@@ -1093,10 +1104,12 @@ function parseMusicXmlText(xmlText) {
           ...posToPitch(pos, kName, explicitAlter),
           rest: false,
           beats: q,
-          abcDur: abcLen[q] || String(q * 2),
+          abcDur: durStr,
           lyric: n.querySelector("lyric > text")?.textContent || "",
           tieStart: ties.includes("start"),
-          tieStop: ties.includes("stop")
+          tieStop: ties.includes("stop"),
+          inTriplet: isTriplet,
+          tripletStart
         });
       }
     });
@@ -1177,6 +1190,10 @@ document.getElementById("songSelect").onchange = (e) => {
     document.getElementById("btnRandom8").style.display = "none";
     document.getElementById("bpm").value = "76";
     loadBuiltInScore("wo_he_wo_de_zu_guo_soprano.musicxml", "《我和我的祖国》女高音全曲", "whwdzg_accompaniment.json");
+  } else if (e.target.value === "dreamer") {
+    document.getElementById("btnRandom8").style.display = "none";
+    document.getElementById("bpm").value = "116";
+    loadBuiltInScore("dreamer_of_dreams_soprano.musicxml", "《Dreamer of Dreams》女高音全曲", "dreamer_accompaniment.json");
   } else {
     currentAccomp = null;
     document.getElementById("bpm").value = "88";

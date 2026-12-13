@@ -20,6 +20,7 @@
   - `viva_la_musica_soprano.musicxml` / `viva_accompaniment.json` / `viva_percussion.json`：《Viva la Musica》女高音声部与伴奏/打击乐数据。
   - `how_far_ill_go_soprano.musicxml` / `hfig_accompaniment.json`：《How Far I'll Go》女高音声部与伴奏数据。
   - `wo_he_wo_de_zu_guo_soprano.musicxml` / `whwdzg_accompaniment.json`：《我和我的祖国》女高音声部（43 小节 · 降 E 大调 · 6/8 与 9/8 交替 · 含 1./2. 房子反复）与伴奏数据。
+  - `dreamer_of_dreams_soprano.musicxml` / `dreamer_accompaniment.json`：《Dreamer of Dreams》（Patti Drennan）女高音声部（101 小节 · G 大调 · 2/2 拍 · 含四分三连音与 D2 临时降E大调色彩）与钢琴伴奏数据，另附三轨离线练唱音频包 `audio_pack/dreamer_of_dreams_pack.zip`。
   - `scores/`：存放曲谱源文件。
   - `audio_pack/` / `zoe_daily_audio_pack.zip`：离线练唱音频包。
 - **后端校验与 CLI 工具（`mp/`）**：
