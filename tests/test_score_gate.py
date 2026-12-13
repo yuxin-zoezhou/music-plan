@@ -92,4 +92,15 @@ def test_real_scores_per_measure_key_and_alignment():
     assert any(ev[0] == 3.5 and ev[1] == 72 for ev in viva_acc["72"])
     assert any(ev[0] == 0 and ev[1] == 46 for ev in viva_acc["84"])  # Bb2 bass under Gm / Soprano Bb4
 
+    wh = verify_and_extract_musicxml(mp_dir / "wo_he_wo_de_zu_guo_soprano.musicxml")
+    assert wh["ok"] is True
+    assert wh["measure_count"] == 43
+    assert wh["landmarks"]["fifths"] == -3  # Eb major
+    assert wh["measures"][25]["beats_sum"] == 4.5  # m.26 is 9/8
+    assert wh["measures"][26]["beats_sum"] == 3.0  # m.27 back to 6/8
+    assert wh["measures"][27]["beats_sum"] == 4.5  # m.28 is 9/8
+    wh_acc = json.loads((mp_dir / "whwdzg_accompaniment.json").read_text(encoding="utf-8"))
+    assert len(wh_acc) == 43
+    assert all(str(i) in wh_acc for i in range(1, 44))
+
 

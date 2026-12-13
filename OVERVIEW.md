@@ -19,6 +19,7 @@
 - **乐谱与伴奏资产**：
   - `viva_la_musica_soprano.musicxml` / `viva_accompaniment.json` / `viva_percussion.json`：《Viva la Musica》女高音声部与伴奏/打击乐数据。
   - `how_far_ill_go_soprano.musicxml` / `hfig_accompaniment.json`：《How Far I'll Go》女高音声部与伴奏数据。
+  - `wo_he_wo_de_zu_guo_soprano.musicxml` / `whwdzg_accompaniment.json`：《我和我的祖国》女高音声部（43 小节 · 降 E 大调 · 6/8 与 9/8 交替 · 含 1./2. 房子反复）与伴奏数据。
   - `scores/`：存放曲谱源文件。
   - `audio_pack/` / `zoe_daily_audio_pack.zip`：离线练唱音频包。
 - **后端校验与 CLI 工具（`mp/`）**：

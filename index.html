@@ -86,6 +86,7 @@
       <select id="songSelect" style="font-weight:600;border-color:#1f6feb;color:#1d4ed8;flex:1;min-width:210px">
         <option value="viva" selected>🎼 《Viva la Musica》女高音全曲 (104小节·3处反复·含拍手跺脚)</option>
         <option value="hfig">🌊 《How Far I'll Go》女高音全曲 (54小节 · E→F大调)</option>
+        <option value="whwdzg">🇨🇳 《我和我的祖国》女高音全曲 (43小节 · 降E大调 · 6/8与9/8交替)</option>
         <option value="random">🎲 考场随机 8 小节视唱</option>
       </select>
       <button id="btnRandom8" style="display:none">🎲 换一题</button>
@@ -279,7 +280,7 @@ function posToPitch(pos, keyName, explicitAlter = null) {
 }
 
 let actx = null, playing = false, step = 1, stopTokens = [], expectedTapTimes = [], tapDiffs = [], micStarted = false;
-let blindQuizActive = false, currentKey = "F", bars = [], barKeys = [], barRepeats = [], visualObj = null, renderedNoteElemSets = [];
+let blindQuizActive = false, currentKey = "F", bars = [], barKeys = [], barRepeats = [], barMeters = [], visualObj = null, renderedNoteElemSets = [];
 let currentPerc = null;
 
 let playbackGain = null;
@@ -423,6 +424,7 @@ function gen8Bars(keyName) {
   }));
   barKeys = bars.map(() => keyName);
   barRepeats = bars.map(() => ({ start: false, end: false }));
+  barMeters = bars.map(() => "4/4");
   currentPerc = null;
   const pw = document.getElementById("percToggleWrap"); if (pw) pw.style.display = "none";
   document.getElementById("startBar").max = String(bars.length);
@@ -496,14 +498,15 @@ function buildAbcString() {
   const showSol = document.getElementById("showSolfege").checked && !blindQuizActive;
   const hasPerc = !!(currentPerc && Object.keys(currentPerc).length > 0 && !blindQuizActive);
   const initKey = barKeys[0] || currentKey;
+  const initMeter = barMeters[0] || "4/4";
   const songVal = document.getElementById("songSelect").value;
   let lines = [
     `X:1`,
     `%%barnumbers 1`,
     `%%staffsep ${hasPerc ? 42 : 54}`,
     `%%sysstaffsep 26`,
-    ...(songVal === "hfig" ? [`%%vocalfont sans-serif 11`, `%%annotationfont sans-serif 10`, `%%stretchlast 1`] : []),
-    `M:4/4`,
+    ...(songVal === "hfig" || songVal === "whwdzg" ? [`%%vocalfont sans-serif 11`, `%%annotationfont sans-serif 10`, `%%stretchlast 1`] : []),
+    `M:${initMeter}`,
     `L:1/8`,
     hasPerc ? `%%staves {S P}` : `%%staves S`,
     `V:S clef=treble`,
@@ -522,16 +525,20 @@ function buildAbcString() {
       const kNow = barKeys[absIdx] || initKey;
       const kPrev = absIdx > 0 ? (barKeys[absIdx - 1] || initKey) : initKey;
       const keyPrefix = (absIdx > 0 && kNow !== kPrev) ? `[K:${kNow}]"^转${kNow}调" ` : "";
+      const mNow = barMeters[absIdx] || initMeter;
+      const mPrev = absIdx > 0 ? (barMeters[absIdx - 1] || initMeter) : initMeter;
+      const meterPrefix = (absIdx > 0 && mNow !== mPrev) ? `[M:${mNow}] ` : "";
       const rep = barRepeats[absIdx] || {};
       const prevRep = bi > 0 ? (barRepeats[absIdx - 1] || {}) : {};
       const nextRep = bi + 1 < slice.length ? (barRepeats[absIdx + 1] || {}) : {};
       const repPrefix = rep.start && (bi === 0 || prevRep.end) ? "|: " : "";
+      const endPrefix = rep.ending === 1 ? "[1 " : (rep.ending === 2 ? "[2 " : "");
       const isLastBar = row === totalRows - 1 && bi === slice.length - 1;
       const barEnd = rep.end ? " :|" : (isLastBar ? " |]" : (nextRep.start ? " |:" : " |"));
-      return repPrefix + keyPrefix + formatBarAbc(b, showSol) + barEnd;
+      return repPrefix + endPrefix + keyPrefix + meterPrefix + formatBarAbc(b, showSol) + barEnd;
     }).join(" ");
     lines.push(noteStr);
-    if (step >= 3 || songVal === "viva" || songVal === "hfig") {
+    if (step >= 3 || songVal === "viva" || songVal === "hfig" || songVal === "whwdzg") {
       const lyrTokens = [];
       slice.forEach(b => b.forEach(n => {
         if (!n.rest && !n.tieStop) {
@@ -822,6 +829,7 @@ function buildPlayOrder(startBarIdx, totalBars, repeats) {
       }
       if (bi >= sIdx && bi <= endIdx) { pass = 2; break; }
     }
+    if (rep.ending === 1 && pass > 1) { bi++; continue; }
     order.push({ barIdx: bi, pass });
     if (rep.end && !doneRepeat.has(bi)) {
       doneRepeat.add(bi);
@@ -861,10 +869,13 @@ document.getElementById("btnPlay").onclick = () => {
 
   // Build exact playback timeline following repeat barlines & tempo shifts
   const t0 = actx.currentTime + 0.15;
-  const countInBeats = 4;
+  const initMeter = barMeters[startBarIdx] || "4/4";
+  const isInitCompound = initMeter === "6/8" || initMeter === "9/8";
+  const countInBeats = isInitCompound ? 2 : 4;
+  const countInUnit = isInitCompound ? 1.5 : 1;
   const initSpb = getBarSecPerBeat(startBarIdx, baseBpm, songVal);
   for (let b = 0; b < countInBeats; b++) {
-    const beatTime = t0 + b * initSpb, inBar = b % 4;
+    const beatTime = t0 + b * countInUnit * initSpb, inBar = b % 4;
     playWoodblock(inBar === 0, beatTime, true);
     stopTokens.push(setTimeout(() => {
       if (!playing) return;
@@ -875,7 +886,7 @@ document.getElementById("btnPlay").onclick = () => {
     }, Math.max(0, (beatTime - actx.currentTime) * 1000)));
   }
 
-  let curT = t0 + countInBeats * initSpb;
+  let curT = t0 + countInBeats * countInUnit * initSpb;
   const stepStartTime = [];
   const stepSpb = [];
   playOrder.forEach(({ barIdx: bi }, stepIdx) => {
@@ -883,9 +894,12 @@ document.getElementById("btnPlay").onclick = () => {
     const spb = getBarSecPerBeat(bi, baseBpm, songVal);
     stepSpb[stepIdx] = spb;
     const barDur = bars[bi].reduce((s, x) => s + x.beats, 0) || 4;
-    const nBeats = Math.round(barDur);
+    const mStr = barMeters[bi] || "4/4";
+    const isCompound = mStr === "6/8" || mStr === "9/8";
+    const pulseUnit = isCompound ? 1.5 : 1;
+    const nBeats = Math.max(1, Math.round(barDur / pulseUnit));
     for (let b = 0; b < nBeats; b++) {
-      const bt = curT + b * spb;
+      const bt = curT + b * pulseUnit * spb;
       playWoodblock(b === 0, bt, true);
       stopTokens.push(setTimeout(() => {
         if (!playing) return;
@@ -1051,7 +1065,7 @@ function parseMusicXmlText(xmlText) {
   const errBox = document.getElementById("gateError"); errBox.style.display = "none";
   const fifthsMap = {"-3":"Eb","-2":"Bb","-1":"F","0":"C","1":"G","2":"D","3":"A","4":"E"};
   const abcLen = { 0.125:"/4", 0.25:"/2", 0.5:"1", 0.75:"3/2", 1:"2", 1.5:"3", 2:"4", 3:"6", 4:"8" };
-  let divs = 1, fifths = 0, initialKey = null, beats = 4, beatType = 4, parsedBars = [], parsedBarKeys = [], parsedBarRepeats = [], errs = [];
+  let divs = 1, fifths = 0, initialKey = null, beats = 4, beatType = 4, parsedBars = [], parsedBarKeys = [], parsedBarRepeats = [], parsedBarMeters = [], errs = [];
   doc.querySelectorAll("part:first-of-type > measure").forEach((m, mi) => {
     const d = m.querySelector("divisions"); if (d) divs = parseInt(d.textContent, 10);
     const kf = m.querySelector("key > fifths");
@@ -1092,14 +1106,17 @@ function parseMusicXmlText(xmlText) {
     if (barNotes.length) {
       parsedBars.push(barNotes);
       parsedBarKeys.push(kName);
+      parsedBarMeters.push(`${beats}/${beatType}`);
+      const endStart = m.querySelector('barline ending[type="start"]');
       parsedBarRepeats.push({
         start: !!m.querySelector('barline repeat[direction="forward"]'),
-        end: !!m.querySelector('barline repeat[direction="backward"]')
+        end: !!m.querySelector('barline repeat[direction="backward"]'),
+        ending: endStart ? parseInt(endStart.getAttribute("number") || "0", 10) : 0
       });
     }
   });
   if (errs.length) { errBox.style.display = "block"; errBox.textContent = "🛑 零错音门禁拦截：" + errs.join("；"); return null; }
-  return { key: initialKey || fifthsMap[String(fifths)] || "C", parsedBars, parsedBarKeys, parsedBarRepeats };
+  return { key: initialKey || fifthsMap[String(fifths)] || "C", parsedBars, parsedBarKeys, parsedBarRepeats, parsedBarMeters };
 }
 
 function loadFullParsedSong(parsed, titleLabel) {
@@ -1110,6 +1127,7 @@ function loadFullParsedSong(parsed, titleLabel) {
   bars = parsed.parsedBars;
   barKeys = parsed.parsedBarKeys || bars.map(() => currentKey);
   barRepeats = parsed.parsedBarRepeats || bars.map(() => ({ start: false, end: false }));
+  barMeters = parsed.parsedBarMeters || bars.map(() => "4/4");
   const pw = document.getElementById("percToggleWrap");
   if (pw) pw.style.display = (currentPerc && Object.keys(currentPerc).length > 0) ? "inline-flex" : "none";
   document.getElementById("startBar").max = String(bars.length);
@@ -1155,6 +1173,10 @@ document.getElementById("songSelect").onchange = (e) => {
     document.getElementById("btnRandom8").style.display = "none";
     document.getElementById("bpm").value = "80";
     loadBuiltInScore("how_far_ill_go_soprano.musicxml", "《How Far I'll Go》女高音全曲", "hfig_accompaniment.json");
+  } else if (e.target.value === "whwdzg") {
+    document.getElementById("btnRandom8").style.display = "none";
+    document.getElementById("bpm").value = "76";
+    loadBuiltInScore("wo_he_wo_de_zu_guo_soprano.musicxml", "《我和我的祖国》女高音全曲", "whwdzg_accompaniment.json");
   } else {
     currentAccomp = null;
     document.getElementById("bpm").value = "88";
